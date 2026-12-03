@@ -23,16 +23,15 @@ URL=${MERIDIANO_URL:-https://timrouter.dns.army/meridiano/}
 PORT=8150
 DRY=""; [[ ${1:-} == --prova ]] && DRY="--dry-run"
 
-echo "== build (BASE_PATH=/meridiano/) =="
-BASE_PATH=/meridiano/ npm run build --silent
-
 VERSION=$(node -p "require('./package.json').version")
 COMMIT=$(git rev-parse --short HEAD 2>/dev/null || echo "?")
 SPORCO=$([[ -n $(git status --porcelain 2>/dev/null) ]] && echo true || echo false)
-cat > .output/public/version.json <<JSON
+# prima della build: Nitro fissa in build l'elenco dei file pubblici che serve
+cat > public/version.json <<JSON
 {"name":"Meridiano","version":"$VERSION","commit":"$COMMIT","dirty":$SPORCO,"built":"$(date -Iseconds)"}
 JSON
-echo "   versione $VERSION ($COMMIT$([[ $SPORCO == true ]] && echo ', modifiche non committate'))"
+echo "== build (BASE_PATH=/meridiano/), versione $VERSION ($COMMIT$([[ $SPORCO == true ]] && echo ', modifiche non committate')) =="
+BASE_PATH=/meridiano/ npm run build --silent
 
 echo "== rsync verso $HOST:~/$DIR =="
 ssh "$HOST" "mkdir -p ~/$DIR/app ~/$DIR/data ~/$DIR/backup"
