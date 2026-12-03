@@ -187,11 +187,52 @@ async function createPgliteSql(): Promise<Sql> {
     .then(migrate);
   globalRef.__pgliteMigrateChain__ = pass;
   await pass;
+  scheduleDumps(pg);
 
   return toSql(async <T>(text: string, params: unknown[]) => {
     const result = await pg.query<T>(text, params);
     return result.rows;
   });
+}
+
+/**
+ * Consistent copies of an on-disk PGlite: with PGLITE_BACKUP_DIR set, the
+ * running server writes `meridiano-YYYY-MM-DD.tar.gz` (PGlite's own dump of
+ * its data directory, taken in-process, so never half-written) at start-up and
+ * then every 24 hours, keeping the last PGLITE_BACKUP_KEEP (default 7). An
+ * external backup job only has to copy that folder: no need to stop the app.
+ * Restore: stop the app, then `new PGlite({ dataDir, loadDataDir: blob })`
+ * from the tarball (see README).
+ */
+function scheduleDumps(pg: import("@electric-sql/pglite").PGlite) {
+  const dir = process.env.PGLITE_BACKUP_DIR?.trim();
+  const g = globalThis as typeof globalThis & { __pgliteDumpTimer__?: ReturnType<typeof setInterval> };
+  if (!dir || !process.env.PGLITE_DATA_DIR?.trim() || g.__pgliteDumpTimer__) return;
+  const keep = Math.max(1, Number(process.env.PGLITE_BACKUP_KEEP) || 7);
+  const dump = async () => {
+    try {
+      const fs = await import("node:fs/promises");
+      const path = await import("node:path");
+      await fs.mkdir(dir, { recursive: true });
+      const blob = await pg.dumpDataDir("gzip");
+      const name = `meridiano-${new Date().toISOString().slice(0, 10)}.tar.gz`;
+      const tmp = path.join(dir, `.${name}.tmp`);
+      await fs.writeFile(tmp, Buffer.from(await blob.arrayBuffer()));
+      await fs.rename(tmp, path.join(dir, name));
+      const old = (await fs.readdir(dir))
+        .filter((f) => /^meridiano-\d{4}-\d{2}-\d{2}\.tar\.gz$/.test(f))
+        .sort()
+        .reverse()
+        .slice(keep);
+      for (const f of old) await fs.rm(path.join(dir, f), { force: true });
+      console.log(`[db] dump ${name} (${Math.round(blob.size / 1024)} KiB)`);
+    } catch (err) {
+      console.error("[db] dump failed:", err);
+    }
+  };
+  void dump();
+  g.__pgliteDumpTimer__ = setInterval(() => void dump(), 24 * 3600 * 1000);
+  g.__pgliteDumpTimer__.unref?.();
 }
 
 let sqlPromise: Promise<Sql> | null = null;

@@ -1,0 +1,17 @@
+# Servizio systemd UTENTE di Meridiano su Balthasar (lo installa deploy/pubblica.sh).
+# Log: journalctl --user -u meridiano -f
+[Unit]
+Description=Meridiano - osservatorio di orientamento politico (Node, 127.0.0.1:8150, proxy Apache su /meridiano/)
+After=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/Claude/balthasar-meridiano
+EnvironmentFile=%h/Claude/balthasar-meridiano/meridiano.env
+ExecStart=/usr/bin/node %h/Claude/balthasar-meridiano/app/server/index.mjs
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=20
+
+[Install]
+WantedBy=default.target
