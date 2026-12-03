@@ -13,7 +13,7 @@
 ![Postgres o PGlite](https://img.shields.io/badge/DB-Postgres_%7C_PGlite-4c6a32)
 ![IT · EN](https://img.shields.io/badge/lingue-IT_%C2%B7_EN-6d3858)
 
-**[Prova Meridiano → timrouter.dns.army/meridiano](https://timrouter.dns.army/meridiano/)**
+**[Prova Meridiano → timrouter.dns.army/meridiano](https://timrouter.dns.army/meridiano/)** · [la presentazione nel diario di Balthasar](https://timrouter.dns.army/?post=42#diario)
 
 <img src="docs/img/home.webp" alt="La pagina iniziale di Meridiano: titolo, i due percorsi e un globo antico su una rosa dei venti" width="100%">
 
