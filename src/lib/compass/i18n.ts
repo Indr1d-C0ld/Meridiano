@@ -107,7 +107,7 @@ const it = {
   pctParticipants: "dei partecipanti",
   crowdCompareTitle: "Rispetto agli altri",
   crowdCompareHelp:
-    "Per ogni asse, la quota di partecipanti che stanno dalla parte opposta alla tua rispetto alla tua posizione. Il triangolo sulle scale indica la media.",
+    "Per ogni asse, quanti partecipanti sono meno spostati di te nella direzione in cui vai tu. Il triangolo sulle scale degli assi indica la media.",
   kicker: "Osservatorio",
   brandLine: "Il meridiano non è un partito. È la linea su cui ti misuri.",
   heroKicker: "Osservatorio di orientamento politico",
@@ -420,7 +420,7 @@ const en: typeof it = {
   pctParticipants: "of participants",
   crowdCompareTitle: "Compared with others",
   crowdCompareHelp:
-    "For each axis, the share of participants on the other side of your position. The triangle on the scales marks the average.",
+    "For each axis, how many participants lean less than you in your own direction. The triangle on the axis scales marks the average.",
   kicker: "Observatory",
   brandLine: "The meridian is not a party. It is the line you measure yourself on.",
   heroKicker: "An observatory of political orientation",

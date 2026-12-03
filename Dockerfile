@@ -1,5 +1,10 @@
+# Meridiano — immagine Node autonoma.
+#   docker build -t meridiano .                                # alla radice del dominio
+#   docker build --build-arg BASE_PATH=/meridiano/ -t meridiano .   # in una sottocartella
 FROM node:22-bookworm-slim AS build
 WORKDIR /app
+ARG BASE_PATH=/
+ENV BASE_PATH=$BASE_PATH
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY . .

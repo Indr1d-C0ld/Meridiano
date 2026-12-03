@@ -8,7 +8,8 @@
     "build": "vite build && node scripts/copy-pglite-assets.mjs",
     "start": "node .output/server/index.mjs",
     "typecheck": "tsc --noEmit",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "screenshots": "node scripts/screenshots.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.4",
@@ -39,6 +40,6 @@
     "nf3": "0.3.17"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=20.19"
   }
 }

@@ -21,10 +21,15 @@ import {
 } from "@/lib/compass/bank";
 import { TOPICS, type Topic } from "@/lib/compass/questions";
 
-type Quad = "nn" | "np" | "pn" | "pp" | "center";
+type Quad = "nn" | "np" | "pn" | "pp" | "center" | "x-" | "x+" | "y-" | "y+";
 
+/** Which region of a plane: a quadrant, the centre, or one axis only when the other is near zero. */
 function quad(x: number, y: number): Quad {
-  if (Math.abs(x) < 15 && Math.abs(y) < 15) return "center";
+  const ax = Math.abs(x) >= 15;
+  const ay = Math.abs(y) >= 15;
+  if (!ax && !ay) return "center";
+  if (!ay) return x < 0 ? "x-" : "x+";
+  if (!ax) return y < 0 ? "y-" : "y+";
   return `${x < 0 ? "n" : "p"}${y < 0 ? "n" : "p"}` as Quad;
 }
 
@@ -49,6 +54,22 @@ const EA: Record<Quad, Record<Lang, string>> = {
     it: "un equilibrio centrale, senza una spinta netta né sul mercato né sul potere",
     en: "a central balance, with no clear pull on either markets or power",
   },
+  "x-": {
+    it: "una preferenza per l'intervento pubblico, senza una spinta netta tra libertà e ordine",
+    en: "a preference for public intervention, with no clear pull between liberty and order",
+  },
+  "x+": {
+    it: "una preferenza per il mercato, senza una spinta netta tra libertà e ordine",
+    en: "a preference for markets, with no clear pull between liberty and order",
+  },
+  "y-": {
+    it: "una difesa delle libertà civili, senza una spinta netta sull'economia",
+    en: "a defence of civil liberties, with no clear pull on the economy",
+  },
+  "y+": {
+    it: "una domanda d'ordine e di decisione, senza una spinta netta sull'economia",
+    en: "a demand for order and decisiveness, with no clear pull on the economy",
+  },
 };
 
 const CS: Record<Quad, Record<Lang, string>> = {
@@ -71,6 +92,22 @@ const CS: Record<Quad, Record<Lang, string>> = {
   center: {
     it: "una posizione di mezzo, che non si lascia tirare né dalla tradizione né dal confine",
     en: "a middle position, pulled neither by tradition nor by the border",
+  },
+  "x-": {
+    it: "un'apertura nei costumi, senza una spinta netta sulla sovranità",
+    en: "openness in customs, with no clear pull on sovereignty",
+  },
+  "x+": {
+    it: "un legame con la tradizione, senza una spinta netta sulla sovranità",
+    en: "an attachment to tradition, with no clear pull on sovereignty",
+  },
+  "y-": {
+    it: "un'apertura alla cooperazione tra Stati, senza una spinta netta sui costumi",
+    en: "openness to cooperation between states, with no clear pull on customs",
+  },
+  "y+": {
+    it: "una priorità nazionale, senza una spinta netta sui costumi",
+    en: "a national priority, with no clear pull on customs",
   },
 };
 

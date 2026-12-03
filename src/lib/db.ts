@@ -206,7 +206,9 @@ async function createPgliteSql(): Promise<Sql> {
  */
 function scheduleDumps(pg: import("@electric-sql/pglite").PGlite) {
   const dir = process.env.PGLITE_BACKUP_DIR?.trim();
-  const g = globalThis as typeof globalThis & { __pgliteDumpTimer__?: ReturnType<typeof setInterval> };
+  const g = globalThis as typeof globalThis & {
+    __pgliteDumpTimer__?: ReturnType<typeof setInterval>;
+  };
   if (!dir || !process.env.PGLITE_DATA_DIR?.trim() || g.__pgliteDumpTimer__) return;
   const keep = Math.max(1, Number(process.env.PGLITE_BACKUP_KEEP) || 7);
   const dump = async () => {

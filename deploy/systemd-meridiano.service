@@ -1,4 +1,4 @@
-# /etc/systemd/system/meridiano.service — installazione senza Docker
+# /etc/systemd/system/meridiano.service — esempio di installazione senza Docker
 [Unit]
 Description=Meridiano — osservatorio di orientamento politico
 After=network.target postgresql.service

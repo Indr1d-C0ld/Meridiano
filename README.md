@@ -1,104 +1,286 @@
+<div align="center">
+
+<img src="public/favicon.svg" width="76" alt="">
+
 # Meridiano
 
-Osservatorio di orientamento politico: 30 affermazioni, quattro assi (Economia, Autorità, Cultura, Sovranità), un ritratto confrontabile con 16 famiglie politiche e figure di riferimento. Bilingue IT/EN, anonimo, con statistiche pubbliche e pannello di amministrazione.
+**Osservatorio di orientamento politico, disegnato come una carta antica.**
+*An observatory of political orientation, drawn like an old chart.*
 
-Stack: TanStack Start (React 19, SSR) · Tailwind CSS 4 · Postgres (oppure PGlite incorporato) · Node 22.
+[![Licenza: GPL-3.0](https://img.shields.io/badge/licenza-GPL--3.0-a23b22)](LICENSE)
+![Versione 3.0.0](https://img.shields.io/badge/versione-3.0.0-2c4a62)
+![TanStack Start · React 19](https://img.shields.io/badge/TanStack_Start-React_19-2a1f14)
+![Postgres o PGlite](https://img.shields.io/badge/DB-Postgres_%7C_PGlite-4c6a32)
+![IT · EN](https://img.shields.io/badge/lingue-IT_%C2%B7_EN-6d3858)
 
-## Novità rispetto al prototipo
+**[Prova Meridiano → timrouter.dns.army/meridiano](https://timrouter.dns.army/meridiano/)**
 
-**Pulizia e self-hosting**
-- Rimosso tutto il contorno Grok/Vercel: `.grok/`, bridge di anteprima, PWA, plugin e script dell'ambiente, autenticazione inutilizzata, preset Vercel. Le dipendenze di runtime scendono da 56 a 14.
-- La build produce un normale server Node (`.output/server/index.mjs`).
-- Le migrazioni SQL si applicano da sole all'avvio, sia su Postgres sia su PGlite. Non serve un passaggio separato.
-- PGlite può salvare su disco (`PGLITE_DATA_DIR`): un'installazione completa senza server di database.
-- Font serviti in locale da `public/fonts`: nessuna richiesta a Google.
-- **Sicurezza**: il codice admin si imposta con `ADMIN_CODE`. Il codice di default `MERIDIAN` non viene più mostrato e in produzione non apre più il pannello.
+<img src="docs/img/home.webp" alt="La pagina iniziale di Meridiano: titolo, i due percorsi e un globo antico su una rosa dei venti" width="100%">
 
-**Profondità**
-- Le affermazioni passano da 20 a 30 (fiscalità, lavoro, giustizia, diritti civili, fine vita, autonomia strategica, corti internazionali, confini).
-- Le risposte vengono salvate. Il verdetto mostra **cosa ti ha spostato di più** su ogni asse, con i punti di ciascuna risposta.
-- Classifica di **tutte le 16 famiglie** per affinità, non solo la prima.
-- **Bussola a due piani** (Economia×Autorità, Cultura×Sovranità), con famiglie, folla e media.
-- **Link di condivisione** pubblico `/p/<token>`: mostra solo assi e famiglia, mai le risposte.
-- **Storico personale**: i verdetti precedenti dello stesso browser, per vedere come ti sei spostato.
-- **Export CSV** completo dal pannello admin.
+</div>
 
-**Estetica**
-- Hero con globo di meridiani animato, colore dedicato per ogni asse, scala Likert visiva, misuratori ad anello.
-- Tema scuro automatico, con interruttore manuale.
-- Quiz con avanzamento automatico (disattivabile), barra a segmenti cliccabile e tasti 1–5 / ← →.
-- Rispetta `prefers-reduced-motion`.
+Sessanta affermazioni (ventiquattro nel percorso rapido), quattro assi, ventiquattro famiglie politiche. Alla fine non arriva un'etichetta ma una **lettura**: una rosa dei venti con la tua direzione, le famiglie più vicine, le tensioni dentro le tue risposte, una carta dei temi e il confronto con chi ha già risposto. Anonimo, senza account, in italiano e in inglese. Pesi, coordinate e formule sono pubblici: è uno strumento da verificare, non un oracolo.
 
-## Sviluppo su Melchior
+> **English, in short.** Meridiano is a self-hosted political orientation questionnaire: 60 statements (24 on the quick route) scored on four axes — Economy, Authority, Culture, Sovereignty — and compared with an atlas of 24 democratic political families. The verdict is a political wind rose, a narrative reading, inner tensions, a map of topics, a comparison with other participants and the answers where you are in the minority. Anonymous, bilingual (IT/EN), with public statistics, an admin panel and every weight on display. Free software under GPL-3.0. See [English summary](#english-summary) below.
+
+---
+
+## Indice
+
+- [Che cosa fa](#che-cosa-fa)
+- [Schermate](#schermate)
+- [Il modello](#il-modello)
+- [L'atlante delle famiglie](#latlante-delle-famiglie)
+- [Avvio in locale](#avvio-in-locale)
+- [Pubblicazione](#pubblicazione)
+- [Copie di sicurezza](#copie-di-sicurezza)
+- [Modificare affermazioni e famiglie](#modificare-affermazioni-e-famiglie)
+- [Struttura del codice](#struttura-del-codice)
+- [Riservatezza](#riservatezza)
+- [Storia del progetto](#storia-del-progetto)
+- [Licenza e crediti](#licenza-e-crediti)
+- [English summary](#english-summary)
+
+## Che cosa fa
+
+**Il questionario**
+- Due rotte sulla stessa carta: **rapida** (24 affermazioni, circa 5 minuti) e **completa** (60, circa 12). Le risposte passano da una rotta all'altra: si può cominciare in fretta e completare dopo.
+- Ogni affermazione è una «tavola» con il suo tema (fisco, lavoro, welfare, diritti, Europa, difesa, digitale…). Scala a cinque punti, tasti `1`–`5` e `←` `→`, avanzamento automatico disattivabile, bozza conservata nella scheda.
+
+**Il verdetto**
+- **Rosa dei venti politica**: i quattro assi diventano otto venti; ogni asse allunga un petalo verso il polo a cui ti avvicini, con la media dell'osservatorio tratteggiata sopra.
+- **Lettura** in prosa: il quadro su economia e autorità, su cultura e sovranità, il tratto più marcato e quello più sfumato, che cosa ti distingue da chi ha già risposto.
+- **Strumenti**: confidenza del modello, intensità e coerenza interna delle risposte, con l'avviso di «lettura cauta» quando servono.
+- **Assi come scale cartografiche** e **bussola su due piani** (Economia × Autorità, Cultura × Sovranità) con la folla, le famiglie e la media.
+- **Rispetto agli altri**: per ogni asse, quanti partecipanti sono meno spostati di te nella tua direzione.
+- **Tensioni interne**: coppie di risposte di peso simile che tirano lo stesso asse in versi opposti.
+- **Carta dei temi**: la tua inclinazione area per area.
+- **Cosa ti ha spostato di più**: le risposte che hanno pesato su ogni asse, con i punti.
+- **Dove sei in minoranza**: le risposte che pochi altri hanno dato nella stessa direzione.
+- **Famiglie vicine e ritratto**: classifica di tutte le 24 famiglie, la figura di riferimento con altre voci della stessa tradizione, le parole chiave e **l'obiezione più frequente** dei critici.
+- Storico dei verdetti dello stesso browser, **link di condivisione** pubblico (solo assi, famiglia e bussola, mai le risposte) e giudizio di realismo con commento facoltativo.
+
+**Il resto del sito**
+- **Atlante**: le 24 famiglie su una carta d'insieme e in 24 tavole, ciascuna con la sua rosa, figura, parole chiave, critica e vicine.
+- **Metodo**: come si calcola tutto, i limiti dichiarati e la tavola completa dei pesi, filtrabile per tema.
+- **Statistiche** pubbliche: folla sulla bussola, rosa media, le affermazioni che dividono di più e quelle condivise, famiglie, realismo, accessi, lingue, dispositivi, commenti approvati.
+- **Amministrazione**: panoramica, moderazione dei commenti, registro degli accessi, regolazioni (questionario aperto/chiuso, commenti, statistiche pubbliche, ritratti, testi di benvenuto, affermazioni attive), esportazione CSV.
+
+**Estetica**: pergamena con grana e macchie, reticolo di meridiani e paralleli, cornici a doppio filetto e cartigli, IM Fell English per titoli e didascalie, EB Garamond per la lettura, numeri romani per le tavole. Tema notturno da «carta di navigazione», rispetto di `prefers-reduced-motion`, pagine leggibili anche su telefono.
+
+## Schermate
+
+| | |
+|---|---|
+| <img src="docs/img/questionario.webp" alt="Una tavola del questionario con tema e scala a cinque punti"> | <img src="docs/img/verdetto.webp" alt="Il cartiglio del verdetto con la rosa dei venti politica"> |
+| *Una tavola del questionario* | *Il verdetto: cartiglio, coordinate, strumenti e rosa dei venti* |
+| <img src="docs/img/verdetto-lettura.webp" alt="Lettura in prosa, scale degli assi e bussola"> | <img src="docs/img/verdetto-tensioni.webp" alt="Confronto con gli altri partecipanti e tensioni interne"> |
+| *Lettura, scale degli assi e bussola* | *Rispetto agli altri e tensioni interne* |
+| <img src="docs/img/verdetto-temi.webp" alt="Carta dei temi"> | <img src="docs/img/verdetto-ritratto.webp" alt="Famiglie vicine e ritratto con la critica più frequente"> |
+| *Carta dei temi* | *Famiglie vicine e ritratto* |
+| <img src="docs/img/atlante.webp" alt="L'atlante: carta d'insieme delle 24 famiglie"> | <img src="docs/img/atlante-tavole.webp" alt="Le tavole dell'atlante"> |
+| *Atlante: la carta d'insieme* | *Atlante: le tavole* |
+| <img src="docs/img/statistiche.webp" alt="Statistiche: folla sulla bussola e rosa media"> | <img src="docs/img/statistiche-divisive.webp" alt="Le affermazioni che dividono e quelle condivise"> |
+| *Statistiche* | *Le affermazioni che dividono* |
+| <img src="docs/img/metodo.webp" alt="La pagina del metodo"> | <img src="docs/img/verdetto-notte.webp" alt="Il verdetto nel tema notturno"> |
+| *Il metodo* | *Tema notturno* |
+
+<p align="center">
+  <img src="docs/img/mobile-questionario.webp" alt="Questionario su telefono" width="260">
+  &nbsp;&nbsp;
+  <img src="docs/img/mobile-verdetto.webp" alt="Verdetto su telefono" width="260">
+</p>
+
+## Il modello
+
+### Quattro assi
+
+| Asse | Polo negativo | Polo positivo |
+|---|---|---|
+| **Economia** (E) | redistribuzione e intervento pubblico | mercato e iniziativa privata |
+| **Autorità** (A) | libertà civili e limiti al potere | ordine, sicurezza e decisione |
+| **Cultura** (C) | cambiamento e apertura dei costumi | tradizione e continuità |
+| **Sovranità** (S) | cooperazione tra Stati | priorità nazionale |
+
+### Affermazioni e punteggio
+
+- **60 affermazioni** su 16 temi; ognuna ha un peso da −2 a +2 su uno o più assi (`src/lib/compass/questions.ts`). Il percorso rapido ne usa **24**, scelte per coprire i quattro assi.
+- Copertura per asse (affermazioni che lo toccano · somma dei pesi positivi / negativi): Economia 22 · +18/−19, Autorità 22 · +18/−16, Cultura 25 · +18/−19, Sovranità 19 · +16/−14. Molte affermazioni sono formulate al contrario, così che annuire sempre non sposti tutto dalla stessa parte.
+- Una risposta vale da −2 a +2 e si moltiplica per i pesi; su ogni asse la somma è divisa per il massimo possibile e portata fra **−100 e +100**. «Incerto» vale zero.
+- **Intensità**: quanto sono nette le risposte. **Coerenza**: per ogni asse, quanto le affermazioni che lo riguardano tirano nella stessa direzione. **Confidenza**: le combina con la quota di «incerto» e con la lunghezza del percorso. Sotto certe soglie il verdetto è segnato come lettura cauta.
+- **Famiglia**: la più vicina per distanza euclidea nei quattro assi; l'affinità è una trasformazione lineare della distanza.
+- **Tensioni**, **carta dei temi**, **percentili** e **minoranze** sono funzioni pure in `src/lib/compass/reading.ts`; le minoranze confrontano la direzione della risposta con gli ultimi 3000 partecipanti, quando sono almeno venti.
+
+## L'atlante delle famiglie
+
+Coordinate editoriali, dichiarate e discutibili: servono a confrontare, non a giudicare. Le figure sono esempi di una tradizione, non specchi.
+
+| # | Famiglia | Figura di riferimento | E | A | C | S |
+|---|---|---|---:|---:|---:|---:|
+| 1 | Socialismo libertario | Noam Chomsky (1928–) | -78 | -72 | -30 | -8 |
+| 2 | Socialdemocrazia | Olof Palme (1927–1986) | -62 | +8 | -28 | -42 |
+| 3 | Ecologismo progressista | Petra Kelly (1947–1992) | -42 | -28 | -82 | -48 |
+| 4 | Liberalismo sociale | Barack Obama (1961–) | -22 | -18 | -48 | -38 |
+| 5 | Centro riformista | Tony Blair (1953–) | +22 | +12 | -12 | -22 |
+| 6 | Democrazia cristiana | Alcide De Gasperi (1881–1954) | +8 | +32 | +68 | +18 |
+| 7 | Liberalismo di mercato | Milton Friedman (1912–2006) | +82 | -42 | -8 | +8 |
+| 8 | Libertarismo | Friedrich Hayek (1899–1992) | +74 | -82 | +6 | +28 |
+| 9 | Conservatorismo di mercato | Margaret Thatcher (1925–2013) | +72 | +48 | +52 | +48 |
+| 10 | Sovranismo istituzionale | Charles de Gaulle (1890–1970) | +4 | +58 | +32 | +86 |
+| 11 | Centrismo pragmatico | Angela Merkel (1954–) | +6 | +10 | +12 | -12 |
+| 12 | Sinistra del lavoro | Luiz Inácio Lula da Silva (1945–) | -68 | +28 | -18 | +22 |
+| 13 | Garantismo liberale | Václav Havel (1936–2011) | -8 | -78 | -22 | -18 |
+| 14 | Interventismo democratico | Franklin D. Roosevelt (1882–1945) | -48 | +42 | -12 | +8 |
+| 15 | Progressismo internazionale | Jacinda Ardern (1980–) | -36 | -8 | -58 | -74 |
+| 16 | Conservatorismo nazionale | Winston Churchill (1874–1965) | +28 | +42 | +58 | +62 |
+| 17 | Cattolicesimo sociale | Giorgio La Pira (1904–1977) | -48 | +12 | +58 | +4 |
+| 18 | Sinistra sovranista | Tony Benn (1925–2014) | -74 | -8 | -18 | +62 |
+| 19 | Federalismo europeo | Altiero Spinelli (1907–1986) | -18 | -22 | -36 | -92 |
+| 20 | Economia sociale di mercato | Ludwig Erhard (1897–1977) | +46 | +18 | +22 | -28 |
+| 21 | Conservatorismo libertario | Barry Goldwater (1909–1998) | +78 | -36 | +52 | +48 |
+| 22 | Radicalismo liberale | Marco Pannella (1930–2016) | +38 | -70 | -72 | -48 |
+| 23 | Europeismo funzionalista | Jean Monnet (1888–1979) | +18 | +34 | -6 | -72 |
+| 24 | Ecologismo comunitario | E. F. Schumacher (1911–1977) | -22 | -34 | +34 | +36 |
+
+## Avvio in locale
+
+Serve Node 20.19 o più recente (l'istanza di riferimento gira su Node 20, l'immagine Docker usa Node 22).
 
 ```bash
 npm install
-npm run dev          # http://localhost:8080, database PGlite in memoria
+npm run dev            # http://localhost:8080, database PGlite in memoria
 ```
 
-Con dati persistenti anche in sviluppo: `PGLITE_DATA_DIR=./data npm run dev`.
-In sviluppo il codice admin di default è `MERIDIAN`.
+Con dati persistenti anche in sviluppo: `PGLITE_DATA_DIR=./data npm run dev`. In sviluppo il codice admin predefinito è `MERIDIAN`; in produzione il pannello si apre solo con `ADMIN_CODE`.
 
 ```bash
 npm run typecheck
-npm run build && PGLITE_DATA_DIR=./data ADMIN_CODE=prova123 npm start   # prova della build
-```
-
-## Deploy su Balthasar
-
-### Opzione 1 — Docker Compose (app + Postgres)
-
-```bash
-echo "ADMIN_CODE=un-codice-lungo" > .env
-echo "POSTGRES_PASSWORD=$(openssl rand -hex 16)" >> .env
-docker compose up -d --build
-```
-
-L'app ascolta su `127.0.0.1:3000`. Mettila dietro nginx con `deploy/nginx-meridiano.conf`, poi aggiungi HTTPS con certbot.
-
-### Opzione 2 — systemd, senza Docker
-
-```bash
-sudo useradd --system --home /opt/meridiano meridiano
-sudo mkdir -p /opt/meridiano /var/lib/meridiano/data
-sudo chown -R meridiano: /opt/meridiano /var/lib/meridiano
-# copia il progetto in /opt/meridiano, poi:
-cd /opt/meridiano && npm ci && npm run build
-cp .env.example .env    # imposta ADMIN_CODE e DATABASE_URL oppure PGLITE_DATA_DIR
-sudo cp deploy/meridiano.service /etc/systemd/system/
-sudo systemctl daemon-reload && sudo systemctl enable --now meridiano
-```
-
-Con Postgres locale:
-
-```bash
-sudo -u postgres createuser -P meridiano
-sudo -u postgres createdb -O meridiano meridiano
+npm run build && PGLITE_DATA_DIR=./data ADMIN_CODE=un-codice-lungo npm start   # prova della build
+CHROME=/usr/bin/chromium npm run screenshots                                    # rigenera le immagini
 ```
 
 ### Variabili d'ambiente
 
-| Variabile | Uso |
-|---|---|
-| `ADMIN_CODE` | Codice del pannello admin (min. 6 caratteri). **Necessario in produzione.** |
-| `DATABASE_URL` | Postgres. Se c'è, ha la precedenza. |
-| `PGLITE_DATA_DIR` | Cartella del database incorporato, se non usi Postgres. |
-| `PORT`, `HOST` | Ascolto del server Node (default 3000). |
+| Variabile | Quando | Uso |
+|---|---|---|
+| `ADMIN_CODE` | esecuzione | Codice del pannello admin (almeno 6 caratteri). **Necessario in produzione.** |
+| `DATABASE_URL` | esecuzione | Postgres. Se presente ha la precedenza su PGlite. |
+| `PGLITE_DATA_DIR` | esecuzione | Cartella del database incorporato, se non usi Postgres. |
+| `PGLITE_BACKUP_DIR`, `PGLITE_BACKUP_KEEP` | esecuzione | Copie giornaliere del database incorporato (vedi sotto); default 7. |
+| `PORT`, `HOST` | esecuzione | Ascolto del server Node (default `3000`). |
+| `BASE_PATH` | **build** | Sottocartella in cui vive il sito, per esempio `/meridiano/`. Default `/`. |
 
-### Backup
+## Pubblicazione
 
-- Postgres: `pg_dump -Fc meridiano > meridiano-$(date +%F).dump`
-- PGlite: ferma il servizio e copia la cartella `PGLITE_DATA_DIR`.
-- In alternativa: esporta il CSV dal pannello admin.
+La build (`npm run build`) produce un normale server Node in `.output/server/index.mjs`. Le migrazioni SQL si applicano da sole all'avvio, su Postgres come su PGlite.
 
-## Struttura
+**In una sottocartella** (`https://esempio.org/meridiano/`): costruisci con `BASE_PATH=/meridiano/ npm run build` e fai in modo che il proxy **conservi** il prefisso. Con Apache:
+
+```apache
+<Location /meridiano/>
+    ProxyPass        http://127.0.0.1:8150/meridiano/
+    ProxyPassReverse http://127.0.0.1:8150/meridiano/
+</Location>
+```
+
+**Docker Compose (app + Postgres)**
+
+```bash
+echo "ADMIN_CODE=un-codice-lungo" > .env
+echo "POSTGRES_PASSWORD=$(openssl rand -hex 16)" >> .env
+docker compose up -d --build            # app su 127.0.0.1:3000
+```
+
+Per una sottocartella: `docker build --build-arg BASE_PATH=/meridiano/ -t meridiano .`
+
+**systemd, senza Docker**: esempio in [`deploy/systemd-meridiano.service`](deploy/systemd-meridiano.service), con [`deploy/nginx-meridiano.conf`](deploy/nginx-meridiano.conf) per nginx.
+
+**L'istanza di riferimento** gira su Balthasar, un server Debian di casa, come servizio systemd utente dietro Apache: [`deploy/pubblica.sh`](deploy/pubblica.sh) costruisce con `BASE_PATH=/meridiano/`, copia la build con rsync, riavvia il servizio e controlla `version.json`; [`deploy/balthasar/`](deploy/balthasar/) contiene unità, configurazione di Apache e lo script di installazione da root.
+
+## Copie di sicurezza
+
+- **Postgres**: `pg_dump -Fc meridiano > meridiano-$(date +%F).dump`
+- **PGlite**: con `PGLITE_BACKUP_DIR` impostato il server stesso scrive ogni 24 ore `meridiano-AAAA-MM-GG.tar.gz`, un dump coerente della cartella dati preso dall'interno del processo (niente da fermare), e tiene gli ultimi `PGLITE_BACKUP_KEEP`. Per ripristinare, a servizio fermo:
+
+  ```js
+  // node ripristina.mjs meridiano-2026-12-03.tar.gz ./data-nuova
+  import { readFile } from "node:fs/promises";
+  import { PGlite } from "@electric-sql/pglite";
+  const [tar, dir] = process.argv.slice(2);
+  const db = new PGlite({ dataDir: dir, loadDataDir: new Blob([await readFile(tar)]) });
+  await db.waitReady; await db.close();
+  ```
+  poi punta `PGLITE_DATA_DIR` alla nuova cartella.
+- In ogni caso: **esportazione CSV** completa dal pannello di amministrazione.
+
+## Modificare affermazioni e famiglie
+
+- **Affermazioni**: `QUESTIONS` in [`src/lib/compass/questions.ts`](src/lib/compass/questions.ts). Ogni voce ha id, tema, pesi e testo IT/EN; `core: true` la mette nel percorso rapido. Gli id già usati **non vanno riassegnati**: le risposte salvate vi fanno riferimento.
+- **Famiglie**: `PROFILES` in [`src/lib/compass/families.ts`](src/lib/compass/families.ts): coordinate, nomi, descrizione, figura, altre voci, parole chiave e critica.
+- **Testi dell'interfaccia**: [`src/lib/compass/i18n.ts`](src/lib/compass/i18n.ts) (italiano e inglese, con lo stesso tipo).
+- Le affermazioni si possono anche disattivare dal pannello, senza toccare il codice (ne restano attive almeno otto nel percorso rapido).
+
+## Struttura del codice
 
 ```
-migrations/            schema SQL, applicato in ordine all'avvio
-src/lib/compass/       banca domande, profili, punteggio (bank.ts), funzioni server (fns.ts), testi IT/EN
-src/components/        bussola SVG, globo, barre degli assi, grafici
-src/routes/            /, /quiz, /result, /p/$token, /stats, /admin
-deploy/                unità systemd e configurazione nginx
+migrations/              schema SQL, applicato in ordine all'avvio (Postgres e PGlite)
+src/lib/compass/
+  questions.ts           60 affermazioni, temi, percorsi
+  families.ts            l'atlante: 24 famiglie
+  bank.ts                assi, punteggio, confidenza, classifica, contributi
+  reading.ts             lettura, tensioni, carta dei temi, percentili, minoranze
+  fns.ts                 funzioni server (TanStack Start): invio, verdetto, statistiche, admin
+  i18n.ts, lang.tsx      testi IT/EN e lingua scelta
+src/lib/db.ts            Postgres (pg) oppure PGlite su disco, migrazioni, copie giornaliere
+src/components/          rosa dei venti, bussola-carta, globo, ornamenti, scale, grafici
+src/routes/              /  /quiz  /result  /p/$token  /atlante  /metodo  /stats  /admin
+src/fonts/               IM Fell English (+ SC) ed EB Garamond, serviti in locale
+deploy/                  esempi systemd e nginx; balthasar/ e pubblica.sh per l'istanza di riferimento
+scripts/                 asset di PGlite per la build, pianificazione delle migrazioni, schermate
 ```
 
-Per aggiungere o modificare affermazioni: `QUESTIONS` in `src/lib/compass/bank.ts`. Ogni affermazione ha un peso da −2 a +2 su ciascun asse. Gli id già usati non vanno riassegnati: le risposte salvate vi fanno riferimento.
+Stack: [TanStack Start](https://tanstack.com/start) (React 19, SSR, funzioni server) · Tailwind CSS 4 · Nitro (server Node) · Postgres con `pg` oppure [PGlite](https://pglite.dev) · Recharts per i grafici delle statistiche · tutto il resto (rosa, carta, globo, ornamenti) è SVG scritto a mano.
+
+## Riservatezza
+
+- Nessun account, nessun nome, nessuna email. Nessuna richiesta a servizi esterni: font e immagini sono serviti dal sito stesso.
+- Il browser conserva un identificativo casuale per mostrarti i tuoi verdetti e limitare gli invii ripetuti (al massimo otto al giorno).
+- Le risposte sono salvate in forma anonima per le statistiche; il link di condivisione mostra solo assi, famiglia e bussola.
+- I commenti rifiutano gli indirizzi email e possono essere moderati prima della pubblicazione.
+
+## Storia del progetto
+
+1. **Prototipo** generato con Grok App Builder: venti domande, quattro assi, sedici famiglie, legato alla piattaforma (anteprima, PWA, Vercel).
+2. **2.0**: ripulito e reso autonomo: server Node, Postgres o PGlite su disco, migrazioni all'avvio, codice admin da ambiente, trenta affermazioni, risposte salvate, condivisione, storico, CSV.
+3. **3.0** (questa versione): estetica da cartografia antica, sessanta affermazioni su sedici temi con percorso rapido, atlante di ventiquattro famiglie con critiche e altre figure, lettura del verdetto (racconto, tensioni, temi, percentili, minoranze), pagine Atlante e Metodo, statistiche sulle affermazioni che dividono, sottocartella configurabile e copie giornaliere del database.
+
+## Licenza e crediti
+
+**Meridiano** è software libero: puoi ridistribuirlo e modificarlo secondo i termini della [GNU General Public License, versione 3](LICENSE) o (a tua scelta) di qualsiasi versione successiva. È distribuito senza alcuna garanzia.
+
+Font inclusi, tutti con licenza SIL Open Font License 1.1: **IM Fell English** e **IM Fell English SC** (Igino Marini, dai caratteri di John Fell) ed **EB Garamond** (Georg Duffner, Octavio Pardo e i contributori del progetto EB Garamond).
+
+Meridiano è uno strumento di orientamento, non una diagnosi e non un giudizio morale. I nomi delle figure storiche e contemporanee servono come riferimento a una tradizione politica e non implicano alcuna loro adesione o approvazione.
+
+---
+
+## English summary
+
+**Meridiano** is a free (GPL-3.0), self-hosted political orientation questionnaire with an old-cartography look.
+
+- **60 statements** across 16 topics (24 on the quick route), each weighted −2…+2 on four axes: **Economy** (intervention ↔ markets), **Authority** (liberty ↔ order), **Culture** (change ↔ tradition), **Sovereignty** (cooperation ↔ nation). Scores run from −100 to +100.
+- An **atlas of 24 democratic political families**, each with a reference figure, other names in the same tradition, key words and the objection its critics raise most often.
+- The **verdict**: a political wind rose, a narrative reading, confidence/intensity/coherence dials, axis scales and a two-plane compass chart, a comparison with other participants, inner tensions, a map of topics, the answers that moved you most and those where you are in the minority, nearest families and a portrait. Shareable link (axes and family only, never answers).
+- **Atlas**, **Method** (with the full table of weights) and public **Statistics** pages; an **admin** panel with moderation, access log, settings and CSV export.
+- Anonymous, no accounts, no third-party requests; Italian and English; light and night themes; works on phones.
+
+**Run it**
+
+```bash
+npm install && npm run dev                               # http://localhost:8080
+BASE_PATH=/ npm run build && ADMIN_CODE=change-me PGLITE_DATA_DIR=./data npm start
+```
+
+Use Postgres with `DATABASE_URL`, or the embedded PGlite with `PGLITE_DATA_DIR` (plus `PGLITE_BACKUP_DIR` for daily consistent dumps). Build with `BASE_PATH=/meridiano/` to serve it from a subfolder behind a reverse proxy that keeps the prefix. Docker: `docker compose up -d --build` (app + Postgres).
+
+Statements live in `src/lib/compass/questions.ts`, families in `src/lib/compass/families.ts`, UI strings in `src/lib/compass/i18n.ts` (Italian and English).
