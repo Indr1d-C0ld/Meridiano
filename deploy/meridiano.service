@@ -1,0 +1,20 @@
+# /etc/systemd/system/meridiano.service — installazione senza Docker
+[Unit]
+Description=Meridiano — osservatorio di orientamento politico
+After=network.target postgresql.service
+
+[Service]
+Type=simple
+User=meridiano
+WorkingDirectory=/opt/meridiano
+EnvironmentFile=/opt/meridiano/.env
+ExecStart=/usr/bin/node /opt/meridiano/.output/server/index.mjs
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/meridiano
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

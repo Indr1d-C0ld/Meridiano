@@ -1,0 +1,29 @@
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      ADMIN_CODE: ${ADMIN_CODE:?imposta ADMIN_CODE nel file .env}
+      DATABASE_URL: postgres://meridiano:${POSTGRES_PASSWORD:-meridiano}@db:5432/meridiano
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: meridiano
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-meridiano}
+      POSTGRES_DB: meridiano
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U meridiano"]
+      interval: 5s
+      retries: 10
+
+volumes:
+  pgdata:

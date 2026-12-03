@@ -1,0 +1,335 @@
+@import "tailwindcss";
+
+/* Self-hosted fonts (public/fonts) — no external requests. */
+@font-face {
+  font-family: "Fraunces Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("/fonts/fraunces-latin-ext-opsz-normal.woff2") format("woff2-variations");
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+@font-face {
+  font-family: "Fraunces Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("/fonts/fraunces-latin-opsz-normal.woff2") format("woff2-variations");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Outfit Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("/fonts/outfit-latin-ext-wght-normal.woff2") format("woff2-variations");
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+@font-face {
+  font-family: "Outfit Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("/fonts/outfit-latin-wght-normal.woff2") format("woff2-variations");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@theme {
+  --font-display: "Fraunces Variable", "Iowan Old Style", Georgia, serif;
+  --font-sans: "Outfit Variable", system-ui, sans-serif;
+
+  --color-paper: #f2ede3;
+  --color-paper-2: #e6dfd0;
+  --color-card: #faf7f1;
+  --color-ink: #1b1813;
+  --color-muted: #5f584d;
+  --color-line: #dbd1c0;
+  --color-accent: #1f4a5c;
+  --color-accent-2: #b4532a;
+  --color-accent-fg: #f7f4ee;
+
+  --color-axis-e: #b4532a;
+  --color-axis-a: #1f6a7a;
+  --color-axis-c: #7a4b8c;
+  --color-axis-s: #6b7a2a;
+
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.5rem;
+
+  --animate-rise: rise 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-fade: fade 380ms ease-out both;
+  --animate-spin-slow: spin 90s linear infinite;
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
+
+/* Dark palette: follows the system unless the visitor picks one explicitly. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --color-paper: #13161a;
+    --color-paper-2: #1e2328;
+    --color-card: #191d22;
+    --color-ink: #ece6da;
+    --color-muted: #a39b8d;
+    --color-line: #2d333a;
+    --color-accent: #7fb6c7;
+    --color-accent-2: #e08a5e;
+    --color-accent-fg: #0f1215;
+    --color-axis-e: #e08a5e;
+    --color-axis-a: #6fb8c6;
+    --color-axis-c: #b996cc;
+    --color-axis-s: #b5c46a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --color-paper: #13161a;
+  --color-paper-2: #1e2328;
+  --color-card: #191d22;
+  --color-ink: #ece6da;
+  --color-muted: #a39b8d;
+  --color-line: #2d333a;
+  --color-accent: #7fb6c7;
+  --color-accent-2: #e08a5e;
+  --color-accent-fg: #0f1215;
+  --color-axis-e: #e08a5e;
+  --color-axis-a: #6fb8c6;
+  --color-axis-c: #b996cc;
+  --color-axis-s: #b5c46a;
+  color-scheme: dark;
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 1.0625rem;
+    line-height: 1.55;
+    transition: background-color 200ms ease;
+  }
+
+  /* faint paper grain + meridian hairlines */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: -1;
+    background-image:
+      radial-gradient(
+        ellipse 80% 50% at 85% -10%,
+        color-mix(in oklab, var(--color-accent) 9%, transparent),
+        transparent 70%
+      ),
+      radial-gradient(
+        ellipse 60% 40% at -10% 110%,
+        color-mix(in oklab, var(--color-accent-2) 7%, transparent),
+        transparent 70%
+      );
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    font-optical-sizing: auto;
+    font-weight: 560;
+    text-wrap: balance;
+    letter-spacing: -0.02em;
+    line-height: 1.12;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  a,
+  button {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  input[type="text"],
+  input[type="password"],
+  input[type="number"],
+  textarea,
+  select {
+    width: 100%;
+    min-height: 2.75rem;
+    border: 1px solid var(--color-line);
+    background: var(--color-card);
+    color: var(--color-ink);
+    border-radius: var(--radius-md);
+    padding: 0.5rem 0.75rem;
+  }
+
+  textarea {
+    min-height: 7rem;
+    resize: vertical;
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--color-accent) 25%, transparent);
+  }
+}
+
+@layer components {
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.875rem;
+    padding: 0.5rem 1.35rem;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    border-radius: 999px;
+    transition:
+      background-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+      color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 160ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .btn:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+
+  .btn:disabled {
+    opacity: 0.4;
+    pointer-events: none;
+  }
+
+  .btn-primary {
+    background: var(--color-ink);
+    color: var(--color-paper);
+    box-shadow:
+      0 1px 0 rgb(0 0 0 / 0.08),
+      0 8px 24px -12px rgb(0 0 0 / 0.45);
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: var(--color-accent);
+    color: var(--color-accent-fg);
+  }
+
+  .btn-ghost {
+    background: color-mix(in oklab, var(--color-card) 70%, transparent);
+    color: var(--color-ink);
+    border: 1px solid var(--color-line);
+  }
+
+  .btn-ghost:hover:not(:disabled) {
+    background: var(--color-paper-2);
+  }
+
+  .panel {
+    background: var(--color-card);
+    border: 1px solid var(--color-line);
+    border-radius: 1.5rem;
+    padding: 1.5rem;
+    box-shadow:
+      0 1px 0 rgb(0 0 0 / 0.02),
+      0 20px 40px -32px rgb(0 0 0 / 0.35);
+  }
+
+  .kicker {
+    font-size: 0.75rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    border-radius: 999px;
+    border: 1px solid var(--color-line);
+    padding: 0.2rem 0.7rem;
+    font-size: 0.8125rem;
+    color: var(--color-muted);
+    background: var(--color-card);
+  }
+
+  .tabs {
+    display: inline-flex;
+    gap: 0.25rem;
+    padding: 0.25rem;
+    border-radius: 999px;
+    background: var(--color-paper-2);
+  }
+
+  .tab {
+    min-height: 2.25rem;
+    padding: 0 0.9rem;
+    border-radius: 999px;
+    font-size: 0.875rem;
+    color: var(--color-muted);
+  }
+
+  .tab[aria-selected="true"] {
+    background: var(--color-card);
+    color: var(--color-ink);
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}

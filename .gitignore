@@ -1,0 +1,12 @@
+node_modules/
+.output/
+.nitro/
+.tanstack/
+dist/
+data/
+.env
+*.log
+# materiale d'origine: esportazioni Grok con skill di terzi, da non pubblicare
+pre_assets/
+_extract/
+screenshots-tmp/
