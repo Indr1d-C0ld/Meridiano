@@ -11,6 +11,8 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
+import { Route as AtlanteRouteImport } from './routes/atlante'
+import { Route as MetodoRouteImport } from './routes/metodo'
 import { Route as QuizRouteImport } from './routes/quiz'
 import { Route as ResultRouteImport } from './routes/result'
 import { Route as StatsRouteImport } from './routes/stats'
@@ -24,6 +26,16 @@ const IndexRoute = IndexRouteImport.update({
 const AdminRoute = AdminRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AtlanteRoute = AtlanteRouteImport.update({
+  id: '/atlante',
+  path: '/atlante',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MetodoRoute = MetodoRouteImport.update({
+  id: '/metodo',
+  path: '/metodo',
   getParentRoute: () => rootRouteImport,
 } as any)
 const QuizRoute = QuizRouteImport.update({
@@ -50,6 +62,8 @@ const PTokenRoute = PTokenRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/atlante': typeof AtlanteRoute
+  '/metodo': typeof MetodoRoute
   '/quiz': typeof QuizRoute
   '/result': typeof ResultRoute
   '/stats': typeof StatsRoute
@@ -58,6 +72,8 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/atlante': typeof AtlanteRoute
+  '/metodo': typeof MetodoRoute
   '/quiz': typeof QuizRoute
   '/result': typeof ResultRoute
   '/stats': typeof StatsRoute
@@ -67,6 +83,8 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/atlante': typeof AtlanteRoute
+  '/metodo': typeof MetodoRoute
   '/quiz': typeof QuizRoute
   '/result': typeof ResultRoute
   '/stats': typeof StatsRoute
@@ -74,15 +92,42 @@ export interface FileRoutesById {
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/admin' | '/quiz' | '/result' | '/stats' | '/p/$token'
+  fullPaths:
+    | '/'
+    | '/admin'
+    | '/atlante'
+    | '/metodo'
+    | '/quiz'
+    | '/result'
+    | '/stats'
+    | '/p/$token'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/admin' | '/quiz' | '/result' | '/stats' | '/p/$token'
-  id: '__root__' | '/' | '/admin' | '/quiz' | '/result' | '/stats' | '/p/$token'
+  to:
+    | '/'
+    | '/admin'
+    | '/atlante'
+    | '/metodo'
+    | '/quiz'
+    | '/result'
+    | '/stats'
+    | '/p/$token'
+  id:
+    | '__root__'
+    | '/'
+    | '/admin'
+    | '/atlante'
+    | '/metodo'
+    | '/quiz'
+    | '/result'
+    | '/stats'
+    | '/p/$token'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
+  AtlanteRoute: typeof AtlanteRoute
+  MetodoRoute: typeof MetodoRoute
   QuizRoute: typeof QuizRoute
   ResultRoute: typeof ResultRoute
   StatsRoute: typeof StatsRoute
@@ -103,6 +148,20 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/atlante': {
+      id: '/atlante'
+      path: '/atlante'
+      fullPath: '/atlante'
+      preLoaderRoute: typeof AtlanteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/metodo': {
+      id: '/metodo'
+      path: '/metodo'
+      fullPath: '/metodo'
+      preLoaderRoute: typeof MetodoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/quiz': {
@@ -139,6 +198,8 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
+  AtlanteRoute: AtlanteRoute,
+  MetodoRoute: MetodoRoute,
   QuizRoute: QuizRoute,
   ResultRoute: ResultRoute,
   StatsRoute: StatsRoute,

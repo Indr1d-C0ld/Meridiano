@@ -1,6 +1,14 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getSql, type Sql } from "@/lib/db";
-import { QUESTIONS, scoreAnswers, type Lang, type ScoreResult } from "@/lib/compass/bank";
+import {
+  QUESTIONS,
+  routeQuestions,
+  scoreAnswers,
+  type Lang,
+  type Mode,
+  type ScoreResult,
+} from "@/lib/compass/bank";
+import type { Distribution } from "@/lib/compass/reading";
 
 const HINT = "MERIDIAN";
 
@@ -63,7 +71,28 @@ export type PublicStats = {
     createdAt: string;
   }[];
   byProfileRating: { id: string; n: number; avg: number }[];
+  modes: { mode: string; n: number }[];
+  dist: Distribution;
 };
+
+function cleanMode(value: unknown): Mode {
+  return value === "rapido" ? "rapido" : "completo";
+}
+
+/** Answer counts per statement, from the most recent assessments. */
+async function readDistribution(sql: Sql): Promise<Distribution> {
+  const rows = await sql<{ answers: string | null }>`
+    select answers from assessments where answers is not null order by id desc limit 3000
+  `;
+  const dist: Distribution = {};
+  for (const row of rows) {
+    for (const [id, v] of Object.entries(parseAnswers(row.answers))) {
+      const slot = (dist[Number(id)] ??= [0, 0, 0, 0, 0]);
+      slot[v + 2] += 1;
+    }
+  }
+  return dist;
+}
 
 function toPoint(row: Point4): Point4 {
   return { e: num(row.e), a: num(row.a), c: num(row.c), s: num(row.s) };
@@ -265,7 +294,14 @@ async function readStats(sql: Sql): Promise<PublicStats> {
     order by n desc
   `;
 
+  const modes = await sql<{ mode: string; n: number }>`
+    select mode, count(*)::int as n from assessments group by mode order by n desc
+  `;
+  const dist = await readDistribution(sql);
+
   return {
+    modes: modes.map((row) => ({ mode: row.mode, n: num(row.n) })),
+    dist,
     total: num(head?.total),
     rated: num(head?.rated),
     avgRating: num(head?.rated) > 0 ? Math.round(num(head?.avg_rating) * 10) / 10 : null,
@@ -335,8 +371,13 @@ export const recordVisit = createServerFn({ method: "POST" })
 
 export const submitAssessment = createServerFn({ method: "POST" })
   .validator(
-    (data: { answers: Record<string, number>; lang: string; visitorKey: string; device: string }) =>
-      data,
+    (data: {
+      answers: Record<string, number>;
+      lang: string;
+      visitorKey: string;
+      device: string;
+      mode: string;
+    }) => data,
   )
   .handler(async ({ data }) => {
     const visitor = cleanVisitor(data.visitorKey);
@@ -355,9 +396,10 @@ export const submitAssessment = createServerFn({ method: "POST" })
     `;
     if (num(recent[0]?.n) >= 8) return { ok: false as const, error: "rate" };
 
+    const mode = cleanMode(data.mode);
+    const route = routeQuestions(mode, settings.disabled);
     const answers: Record<number, number> = {};
-    for (const q of QUESTIONS) {
-      if (settings.disabled.includes(q.id)) continue;
+    for (const q of route) {
       const raw = data.answers[String(q.id)];
       if (raw !== -2 && raw !== -1 && raw !== 0 && raw !== 1 && raw !== 2) {
         return { ok: false as const, error: "bad-answer" };
@@ -366,7 +408,7 @@ export const submitAssessment = createServerFn({ method: "POST" })
     }
     let result: ScoreResult;
     try {
-      result = scoreAnswers(answers, settings.disabled);
+      result = scoreAnswers(answers, route);
     } catch (error) {
       const message = error instanceof Error ? error.message : "bad-answer";
       return { ok: false as const, error: message };
@@ -375,11 +417,11 @@ export const submitAssessment = createServerFn({ method: "POST" })
     const inserted = await sql<{ id: number }>`
       insert into assessments (
         lang, visitor_key, device, e, a, c, s, profile_id, confidence, intensity, coherence, cautious,
-        answers, share_token
+        answers, share_token, mode
       ) values (
         ${lang}, ${visitor}, ${device}, ${result.e}, ${result.a}, ${result.c}, ${result.s},
         ${result.profileId}, ${result.confidence}, ${result.intensity}, ${result.coherence}, ${result.cautious},
-        ${JSON.stringify(answers)}, ${token}
+        ${JSON.stringify(answers)}, ${token}, ${mode}
       )
       returning id
     `;
@@ -417,10 +459,11 @@ export const getAssessment = createServerFn({ method: "POST" })
       comment_status: string;
       answers: string | null;
       share_token: string | null;
+      mode: string;
       created_at: unknown;
     }>`
       select id, lang, visitor_key, e, a, c, s, profile_id, confidence, intensity, coherence, cautious,
-             rating, comment, comment_status, answers, share_token,
+             rating, comment, comment_status, answers, share_token, mode,
              to_char(created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as created_at
       from assessments
       where id = ${id}
@@ -466,9 +509,11 @@ export const getAssessment = createServerFn({ method: "POST" })
         commentStatus: row.comment_status,
         answers: parseAnswers(row.answers),
         shareToken: token,
+        mode: row.mode,
         createdAt: stamp(row.created_at),
       },
       crowd: points.map(toPoint),
+      dist: settings.statsPublic ? await readDistribution(sql) : {},
       history: history.map((h) => ({
         ...toPoint(h),
         id: num(h.id),
@@ -665,7 +710,7 @@ export const updateSettings = createServerFn({ method: "POST" })
           .filter((n) => QUESTIONS.some((q) => q.id === n)),
       ),
     ].sort((a, b) => a - b);
-    if (QUESTIONS.length - disabled.length < 8)
+    if (routeQuestions("rapido", disabled).length < 8)
       return { ok: false as const, error: "min-questions" };
     const lang: Lang = data.defaultLang === "en" ? "en" : "it";
     let nextHash = row.admin_code_hash;
@@ -727,10 +772,11 @@ export const getSharedPortrait = createServerFn({ method: "GET" })
         coherence: number;
         intensity: number;
         cautious: boolean;
+        mode: string;
         created_at: unknown;
       }
     >`
-      select e, a, c, s, profile_id, confidence, coherence, intensity, cautious,
+      select e, a, c, s, profile_id, confidence, coherence, intensity, cautious, mode,
              to_char(created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as created_at
       from assessments
       where share_token = ${token}
@@ -752,6 +798,7 @@ export const getSharedPortrait = createServerFn({ method: "GET" })
         coherence: num(row.coherence),
         intensity: num(row.intensity),
         cautious: asBool(row.cautious),
+        mode: row.mode,
         createdAt: stamp(row.created_at),
       },
       crowd,
@@ -773,7 +820,7 @@ export const exportAssessments = createServerFn({ method: "POST" })
       select id,
              to_char(created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as created_at,
              lang, device, substr(visitor_key, 1, 6) as visitor, e, a, c, s, profile_id,
-             confidence, intensity, coherence, cautious, rating, comment_status, comment, answers
+             confidence, intensity, coherence, cautious, mode, rating, comment_status, comment, answers
       from assessments
       order by id
     `;
@@ -792,6 +839,7 @@ export const exportAssessments = createServerFn({ method: "POST" })
       "intensity",
       "coherence",
       "cautious",
+      "mode",
       "rating",
       "comment_status",
       "comment",

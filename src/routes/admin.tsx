@@ -127,8 +127,10 @@ function AdminPage() {
                 role="tab"
                 aria-selected={tab === id}
                 onClick={() => setTab(id)}
-                className={`min-h-11 rounded-full px-4 text-sm transition-colors ${
-                  tab === id ? "bg-ink text-paper" : "text-muted hover:bg-paper-2"
+                className={`sc min-h-11 border-b-2 px-4 transition-colors ${
+                  tab === id
+                    ? "border-accent-2 text-ink"
+                    : "border-transparent text-muted hover:text-ink"
                 }`}
               >
                 {label}
@@ -179,7 +181,7 @@ function Overview({ data, lang }: { data: AdminData; lang: "it" | "en" }) {
   const t = copy(lang);
   return (
     <div className="mt-6">
-      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-px overflow-hidden border border-line bg-line sm:grid-cols-4">
         <Cell label={t.todayVisits} value={String(data.todayVisits)} />
         <Cell label={t.todayPeople} value={String(data.todayPeople)} />
         <Cell label={t.totalVisits} value={String(data.totalVisits)} />
@@ -417,7 +419,10 @@ function Settings({
                   }
                 />
                 <span>
-                  <span className="mr-2 tabular-nums text-muted">{q.id}</span>
+                  <span className="mr-2 tabular-nums text-muted">
+                    {q.id}
+                    {q.core ? <span className="text-accent-2"> ✦</span> : null}
+                  </span>
                   {lang === "en" ? q.en : q.it}
                 </span>
               </label>

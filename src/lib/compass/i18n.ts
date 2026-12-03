@@ -1,8 +1,116 @@
 import type { Lang } from "@/lib/compass/bank";
 
 const it = {
+  navAtlas: "Atlante",
+  source: "Codice sorgente",
+  license: "Software libero, GPL-3.0",
+  modeTitle: "Scegli la rotta",
+  modeLead: "Due percorsi sulla stessa carta. Il completo misura meglio, il rapido arriva prima.",
+  modeQuick: "Percorso rapido",
+  modeQuickMeta: "24 affermazioni · circa 5 minuti",
+  modeFull: "Percorso completo",
+  modeFullMeta: "60 affermazioni · circa 12 minuti",
+  modeName: { rapido: "rapido", completo: "completo", classico: "classico (30)" } as Record<
+    string,
+    string
+  >,
+  plate: "Tavola",
+  topic: "Tema",
+  changeRoute: "Cambia percorso",
+  readingTitle: "Lettura",
+  roseTitle: "La tua rosa dei venti",
+  roseHelp:
+    "I quattro assi diventano otto venti. Ogni asse allunga un petalo verso il polo a cui ti avvicini, lungo quanto l'inclinazione; il contorno tratteggiato è la media dell'osservatorio.",
+  coordinates: "Coordinate",
+  tensionsTitle: "Tensioni interne",
+  tensionsHelp:
+    "Coppie di risposte che tirano lo stesso asse in versi opposti, con un peso simile. Non sono errori: spesso sono la parte più interessante di un ritratto.",
+  tensionPulls: "tira verso",
+  noTensions:
+    "Nessuna tensione rilevante: su ogni asse le tue risposte più pesanti vanno nella stessa direzione.",
+  topicsTitle: "Carta dei temi",
+  topicsHelp:
+    "Per ogni area, l'inclinazione sull'asse che quei temi toccano di più. Mostra dove sei netto e dove sei sfumato.",
+  rareTitle: "Dove sei in minoranza",
+  rareHelp: "Le risposte che pochi altri partecipanti hanno dato nella stessa direzione.",
+  rareShare: "come te",
+  rareNone:
+    "Nessuna delle tue risposte è rara tra i partecipanti, oppure l'osservatorio non ha ancora abbastanza dati.",
+  alsoLabel: "Nella stessa tradizione",
+  valuesLabel: "Parole chiave",
+  critiqueLabel: "L'obiezione più frequente",
+  atlasLink: "Apri la tavola nell'atlante",
+  atlasTitle: "Atlante delle famiglie politiche",
+  atlasLead:
+    "Ventiquattro famiglie democratiche, ciascuna collocata nello spazio a quattro assi. Le coordinate sono editoriali: servono a confrontare, non a giudicare. Ogni tavola riporta una figura di riferimento, altre voci della stessa tradizione, le parole chiave e l'obiezione che i critici muovono più spesso.",
+  atlasChart: "La carta d'insieme",
+  atlasPlates: "Le tavole",
+  nearestTo: "Vicine",
+  homeAtlas: "Ventiquattro famiglie, una carta",
+  homeAtlasText:
+    "Dal socialismo libertario al conservatorismo nazionale, dal federalismo europeo all'ecologismo comunitario: ogni famiglia ha la sua tavola, con figure, valori e critiche.",
+  homeAtlasCta: "Sfoglia l'atlante",
+  homeHow: "Come funziona",
+  homeHow1: "Rispondi",
+  homeHow1Text: "Per ogni affermazione dici quanto sei d'accordo. «Incerto» non sposta nulla.",
+  homeHow2: "Misura",
+  homeHow2Text: "Ogni risposta sposta uno o più assi, con pesi dichiarati e consultabili.",
+  homeHow3: "Leggi",
+  homeHow3Text:
+    "Rosa dei venti, famiglie vicine, tensioni interne, carta dei temi e confronto con gli altri.",
+  divisiveTitle: "Le affermazioni che dividono",
+  divisiveHelp: "Dove i partecipanti si spaccano quasi a metà tra accordo e disaccordo.",
+  consensusTitle: "Dove c'è più accordo",
+  consensusHelp: "Le affermazioni con la risposta più condivisa, in un senso o nell'altro.",
+  agreeShort: "d'accordo",
+  disagreeShort: "contrari",
+  modesTitle: "Percorsi scelti",
+  methodPage: "Il metodo",
+  methodLead:
+    "Meridiano è uno strumento di orientamento: misura la direzione delle tue risposte, non il valore delle tue idee. Qui trovi tutto quello che serve per controllarlo.",
+  methodBlocks: [
+    [
+      "Le affermazioni",
+      "Sessanta affermazioni su sedici temi. Ciascuna ha un peso da −2 a +2 su uno o più assi, dichiarato nella tabella in fondo. Molte sono formulate «al contrario», così che annuire sempre non sposti tutto dalla stessa parte. Il percorso rapido usa ventiquattro affermazioni scelte per coprire i quattro assi in modo bilanciato.",
+    ],
+    [
+      "Il punteggio",
+      "Ogni risposta vale da −2 (per niente d'accordo) a +2 (molto d'accordo) e si moltiplica per i pesi dell'affermazione. Su ogni asse la somma viene divisa per il massimo possibile e portata tra −100 e +100. «Incerto» vale zero: non sposta, ma abbassa l'intensità.",
+    ],
+    [
+      "Le famiglie",
+      "Le ventiquattro famiglie sono punti fissati a mano nello stesso spazio, con un criterio editoriale dichiarato. La più vicina è quella a distanza euclidea minore sui quattro assi; l'affinità è una trasformazione lineare della distanza. Le figure sono esempi storici e contemporanei di quella tradizione, non specchi né giudizi sulle loro azioni.",
+    ],
+    [
+      "Confidenza, intensità, coerenza",
+      "L'intensità misura quanto sono nette le risposte. La coerenza misura, per ogni asse, quanto le affermazioni che lo riguardano tirano nella stessa direzione. La confidenza le combina, insieme alla quota di «incerto» e alla lunghezza del percorso. Sotto certe soglie il verdetto viene marcato come lettura cauta.",
+    ],
+    [
+      "Tensioni, temi, minoranze",
+      "Le tensioni sono coppie di risposte con peso simile e verso opposto sullo stesso asse. La carta dei temi ripete il calcolo per ogni area. Le risposte «in minoranza» confrontano la direzione della tua risposta con quella degli ultimi tremila partecipanti, quando sono almeno venti.",
+    ],
+    [
+      "Riservatezza",
+      "Niente account, niente nome, niente email. Il browser conserva un identificativo casuale per mostrarti i tuoi verdetti e limitare gli invii ripetuti. Il link di condivisione mostra solo assi, famiglia e bussola, mai le singole risposte. Il codice è libero: chiunque può verificarlo.",
+    ],
+    [
+      "Limiti",
+      "Quattro assi sono una semplificazione, e ogni formulazione è una scelta. Il risultato dipende dalle affermazioni, dai pesi e dalle coordinate delle famiglie: tutti visibili, tutti discutibili. Usalo come una carta, non come un oracolo.",
+    ],
+  ] as [string, string][],
+  weightsTable: "Tavola dei pesi",
+  filterTopic: "Filtra per tema",
+  allTopics: "Tutti",
+  coreMark: "nel percorso rapido",
+  pctAbove: "più verso",
+  pctOf: "del",
+  pctParticipants: "dei partecipanti",
+  crowdCompareTitle: "Rispetto agli altri",
+  crowdCompareHelp:
+    "Per ogni asse, la quota di partecipanti che stanno dalla parte opposta alla tua rispetto alla tua posizione. Il triangolo sulle scale indica la media.",
   kicker: "Osservatorio",
   brandLine: "Il meridiano non è un partito. È la linea su cui ti misuri.",
+  heroKicker: "Osservatorio di orientamento politico",
   navQuiz: "Questionario",
   navStats: "Statistiche",
   navMethod: "Metodo",
@@ -25,7 +133,7 @@ const it = {
   axisSText: "Dalla cooperazione tra Stati alla priorità esplicita dell'interesse nazionale.",
   methodTitle: "Come si legge il risultato",
   methodBody:
-    "Trenta affermazioni, ciascuna sposta uno o più assi. L'accordo pieno vale il doppio di un accordo cauto; «incerto» non sposta nulla. Il punteggio è normalizzato tra −100 e +100. La famiglia politica è il profilo più vicino in questo spazio, fra una rosa di figure democratiche: il confronto è geometrico, non un endorsement.",
+    "Ogni affermazione sposta uno o più assi. L'accordo pieno vale il doppio di un accordo cauto; «incerto» non sposta nulla. Il punteggio è normalizzato tra −100 e +100. La famiglia politica è il profilo più vicino in questo spazio, fra una rosa di figure democratiche: il confronto è geometrico, non un endorsement.",
   methodWeights: "Pesi delle domande",
   weightNote:
     "Il numero è lo spostamento se sei «molto d'accordo». Il disaccordo pieno inverte il segno. Economia negativa = sinistra redistributiva; autorità negativa = più libertà; cultura negativa = più cambiamento; sovranità negativa = più cooperazione internazionale.",
@@ -55,7 +163,7 @@ const it = {
     "I ritratti storici sono disattivati dall'amministrazione. Restano gli assi e la famiglia.",
   compassTitle: "Bussola",
   compassHelp:
-    "Due piani dei quattro assi: scegli quale guardare. Il punto arancio sei tu, i punti chiari sono le valutazioni recenti, i rombi le famiglie politiche, la croce la media.",
+    "Due piani dei quattro assi: scegli quale guardare. La stella sei tu, la punteggiatura le valutazioni recenti, i cerchietti le famiglie politiche, la croce la media.",
   radarTitle: "Gli stessi assi, in radar",
   radarHelp:
     "Zero è il polo opposto, 50 il centro, 100 il polo indicato: mercato, ordine, tradizione, sovranità.",
@@ -155,7 +263,7 @@ const it = {
   qRight: "Libertà · mercato",
   qOrderL: "Ordine · intervento",
   qOrderR: "Ordine · mercato",
-  heroMeta: "30 affermazioni · circa 6 minuti · anonimo",
+  heroMeta: "24 o 60 affermazioni · anonimo · nessun account",
   resume: "Riprendi da dove eri",
   autoAdvance: "Avanza da solo",
   keysHint: "Tasti 1–5 per rispondere · ← → per spostarti",
@@ -206,8 +314,116 @@ const it = {
 };
 
 const en: typeof it = {
+  navAtlas: "Atlas",
+  source: "Source code",
+  license: "Free software, GPL-3.0",
+  modeTitle: "Choose your route",
+  modeLead:
+    "Two routes over the same chart. The full one measures better, the quick one arrives sooner.",
+  modeQuick: "Quick route",
+  modeQuickMeta: "24 statements · about 5 minutes",
+  modeFull: "Full route",
+  modeFullMeta: "60 statements · about 12 minutes",
+  modeName: { rapido: "quick", completo: "full", classico: "classic (30)" } as Record<
+    string,
+    string
+  >,
+  plate: "Plate",
+  topic: "Topic",
+  changeRoute: "Change route",
+  readingTitle: "Reading",
+  roseTitle: "Your wind rose",
+  roseHelp:
+    "The four axes become eight winds. Each axis grows a petal toward the pole you lean to, as long as the lean; the dashed outline is the observatory average.",
+  coordinates: "Coordinates",
+  tensionsTitle: "Inner tensions",
+  tensionsHelp:
+    "Pairs of answers that pull the same axis in opposite directions with similar weight. They are not mistakes: often they are the most interesting part of a portrait.",
+  tensionPulls: "pulls toward",
+  noTensions: "No significant tension: on every axis your weightiest answers point the same way.",
+  topicsTitle: "Map of topics",
+  topicsHelp:
+    "For each area, your lean on the axis those topics touch most. It shows where you are firm and where you are nuanced.",
+  rareTitle: "Where you are in the minority",
+  rareHelp: "Answers that few other participants gave in the same direction.",
+  rareShare: "like you",
+  rareNone:
+    "None of your answers is rare among participants, or the observatory does not have enough data yet.",
+  alsoLabel: "In the same tradition",
+  valuesLabel: "Key words",
+  critiqueLabel: "The most frequent objection",
+  atlasLink: "Open the plate in the atlas",
+  atlasTitle: "Atlas of political families",
+  atlasLead:
+    "Twenty-four democratic families, each placed in the four-axis space. The coordinates are editorial: they serve to compare, not to judge. Each plate gives a reference figure, other voices in the same tradition, key words and the objection critics raise most often.",
+  atlasChart: "The overall chart",
+  atlasPlates: "The plates",
+  nearestTo: "Neighbours",
+  homeAtlas: "Twenty-four families, one chart",
+  homeAtlasText:
+    "From libertarian socialism to national conservatism, from European federalism to communitarian ecology: each family has its own plate, with figures, values and criticisms.",
+  homeAtlasCta: "Browse the atlas",
+  homeHow: "How it works",
+  homeHow1: "Answer",
+  homeHow1Text: "For each statement, say how much you agree. “Unsure” moves nothing.",
+  homeHow2: "Measure",
+  homeHow2Text: "Each answer moves one or more axes, with declared weights you can inspect.",
+  homeHow3: "Read",
+  homeHow3Text:
+    "Wind rose, nearest families, inner tensions, a map of topics and a comparison with others.",
+  divisiveTitle: "The statements that divide",
+  divisiveHelp: "Where participants split almost in half between agreement and disagreement.",
+  consensusTitle: "Where there is most agreement",
+  consensusHelp: "The statements with the most shared answer, one way or the other.",
+  agreeShort: "agree",
+  disagreeShort: "disagree",
+  modesTitle: "Routes taken",
+  methodPage: "The method",
+  methodLead:
+    "Meridiano is an orientation instrument: it measures the direction of your answers, not the worth of your ideas. Here is everything you need to check it.",
+  methodBlocks: [
+    [
+      "The statements",
+      "Sixty statements across sixteen topics. Each carries a weight from −2 to +2 on one or more axes, declared in the table below. Many are worded “in reverse”, so that always nodding does not push everything the same way. The quick route uses twenty-four statements chosen to cover the four axes evenly.",
+    ],
+    [
+      "The score",
+      "Each answer counts from −2 (strongly disagree) to +2 (strongly agree) and is multiplied by the statement's weights. On each axis the sum is divided by the maximum possible and brought between −100 and +100. “Unsure” counts zero: it moves nothing, but lowers intensity.",
+    ],
+    [
+      "The families",
+      "The twenty-four families are points set by hand in the same space, by a declared editorial criterion. The nearest is the one at the smallest Euclidean distance across the four axes; affinity is a linear transform of that distance. The figures are historical and contemporary examples of that tradition, not mirrors nor judgments on their actions.",
+    ],
+    [
+      "Confidence, intensity, coherence",
+      "Intensity measures how firm the answers are. Coherence measures, for each axis, how consistently the statements about it pull the same way. Confidence combines them with the share of “unsure” and the length of the route. Below certain thresholds the verdict is flagged as a cautious reading.",
+    ],
+    [
+      "Tensions, topics, minorities",
+      "Tensions are pairs of answers with similar weight and opposite direction on the same axis. The map of topics repeats the calculation for each area. “Minority” answers compare the direction of your answer with that of the last three thousand participants, when there are at least twenty.",
+    ],
+    [
+      "Privacy",
+      "No account, no name, no email. The browser keeps a random identifier to show you your verdicts and to limit repeated submissions. The share link shows only axes, family and compass, never single answers. The code is free software: anyone can check it.",
+    ],
+    [
+      "Limits",
+      "Four axes are a simplification, and every wording is a choice. The result depends on the statements, the weights and the families' coordinates: all visible, all open to debate. Use it as a chart, not as an oracle.",
+    ],
+  ] as [string, string][],
+  weightsTable: "Table of weights",
+  filterTopic: "Filter by topic",
+  allTopics: "All",
+  coreMark: "on the quick route",
+  pctAbove: "further toward",
+  pctOf: "than",
+  pctParticipants: "of participants",
+  crowdCompareTitle: "Compared with others",
+  crowdCompareHelp:
+    "For each axis, the share of participants on the other side of your position. The triangle on the scales marks the average.",
   kicker: "Observatory",
   brandLine: "The meridian is not a party. It is the line you measure yourself on.",
+  heroKicker: "An observatory of political orientation",
   navQuiz: "Questionnaire",
   navStats: "Statistics",
   navMethod: "Method",
@@ -228,7 +444,7 @@ const en: typeof it = {
   axisSText: "From cooperation between states to an explicit national interest.",
   methodTitle: "How to read the result",
   methodBody:
-    "Thirty statements, each moving one or more axes. Full agreement counts twice a mild agreement; “unsure” moves nothing. Scores are normalised between −100 and +100. The political family is the nearest profile in that space, drawn from a set of democratic figures: the comparison is geometric, not an endorsement.",
+    "Each statement moves one or more axes. Full agreement counts twice a mild agreement; “unsure” moves nothing. Scores are normalised between −100 and +100. The political family is the nearest profile in that space, drawn from a set of democratic figures: the comparison is geometric, not an endorsement.",
   methodWeights: "Question weights",
   weightNote:
     "The number is the shift if you strongly agree. Strong disagreement flips the sign. Negative economy = redistributive left; negative authority = more liberty; negative culture = more change; negative sovereignty = more international cooperation.",
@@ -257,7 +473,7 @@ const en: typeof it = {
   noFigure: "Historical portraits are switched off by the admin. The axes and the family remain.",
   compassTitle: "Compass",
   compassHelp:
-    "Two planes of the four axes: pick one. The orange point is you, the pale points are recent assessments, the diamonds are political families, the cross is the average.",
+    "Two planes of the four axes: pick one. The star is you, the stippling recent assessments, the small circles political families, the cross the average.",
   radarTitle: "The same axes, as a radar",
   radarHelp:
     "Zero is the opposite pole, 50 the centre, 100 the named pole: markets, order, tradition, sovereignty.",
@@ -357,7 +573,7 @@ const en: typeof it = {
   qRight: "Liberty · markets",
   qOrderL: "Order · intervention",
   qOrderR: "Order · markets",
-  heroMeta: "30 statements · about 6 minutes · anonymous",
+  heroMeta: "24 or 60 statements · anonymous · no account",
   resume: "Resume where you left off",
   autoAdvance: "Auto-advance",
   keysHint: "Keys 1–5 to answer · ← → to move",

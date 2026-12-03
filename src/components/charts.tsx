@@ -18,16 +18,7 @@ function useCharts() {
 }
 
 function Frame({ children }: { children?: ReactNode }) {
-  return <div className="h-72 animate-pulse rounded-xl bg-paper-2/60">{children}</div>;
-}
-
-export function RadarSlot(props: {
-  scores: { e: number; a: number; c: number; s: number };
-  lang: Lang;
-}) {
-  const view = useCharts();
-  if (!view) return <Frame />;
-  return <view.RadarAxes {...props} />;
+  return <div className="h-72 animate-pulse bg-paper-2/60">{children}</div>;
 }
 
 export function FamilySlot(props: { rows: { name: string; n: number }[] }) {

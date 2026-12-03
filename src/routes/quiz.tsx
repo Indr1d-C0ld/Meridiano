@@ -1,16 +1,22 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { ArrowLeft, ArrowRight, Compass, Map as MapIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CHOICES, enabledQuestions } from "@/lib/compass/bank";
+import { CHOICES, routeQuestions, type Mode } from "@/lib/compass/bank";
 import { getHomeData, submitAssessment } from "@/lib/compass/fns";
 import { copy, errText } from "@/lib/compass/i18n";
 import { useLang, visitorKey } from "@/lib/compass/lang";
+import { TOPICS } from "@/lib/compass/questions";
+import { Corners, roman } from "@/components/ornaments";
 import { Pending, Shell } from "@/components/shell";
 
 const DRAFT = "meridiano-draft";
 const AUTO = "meridiano-auto";
 
+type Search = { mode?: Mode };
+
 export const Route = createFileRoute("/quiz")({
+  validateSearch: (search: Record<string, unknown>): Search =>
+    search.mode === "rapido" || search.mode === "completo" ? { mode: search.mode } : {},
   loader: () => getHomeData(),
   pendingComponent: () => (
     <Shell>
@@ -20,51 +26,157 @@ export const Route = createFileRoute("/quiz")({
   component: QuizPage,
 });
 
-/** Dot sizes for the five-point scale: large at the ends, small in the middle. */
+/** Marker sizes for the five-point scale: large at the ends, small in the middle. */
 const DOT = ["size-14", "size-11", "size-8", "size-11", "size-14"];
+
+function readDraft(): { answers: Record<number, number>; index: number; mode: Mode | null } {
+  try {
+    const raw = sessionStorage.getItem(DRAFT);
+    if (!raw) return { answers: {}, index: 0, mode: null };
+    const parsed = JSON.parse(raw) as {
+      answers?: Record<string, number>;
+      index?: number;
+      mode?: string;
+    };
+    const answers: Record<number, number> = {};
+    for (const [key, value] of Object.entries(parsed.answers ?? {})) {
+      if (value === -2 || value === -1 || value === 0 || value === 1 || value === 2) {
+        answers[Number(key)] = value;
+      }
+    }
+    const mode = parsed.mode === "rapido" || parsed.mode === "completo" ? parsed.mode : null;
+    return { answers, index: typeof parsed.index === "number" ? parsed.index : 0, mode };
+  } catch {
+    sessionStorage.removeItem(DRAFT);
+    return { answers: {}, index: 0, mode: null };
+  }
+}
 
 function QuizPage() {
   const data = Route.useLoaderData();
+  const search = Route.useSearch();
+  const { lang } = useLang();
+  const t = copy(lang);
+  const [booted, setBooted] = useState(false);
+  const [mode, setMode] = useState<Mode | null>(null);
+  const [seed, setSeed] = useState<{ answers: Record<number, number>; index: number }>({
+    answers: {},
+    index: 0,
+  });
+
+  useEffect(() => {
+    const draft = readDraft();
+    const chosen = search.mode ?? draft.mode;
+    if (chosen) {
+      // Answers carry over between routes: the statements are shared.
+      const qs = routeQuestions(chosen, data.settings.disabled);
+      const sameRoute = draft.mode === chosen;
+      const firstOpen = qs.findIndex((q) => draft.answers[q.id] == null);
+      setSeed({
+        answers: draft.answers,
+        index: sameRoute ? draft.index : Math.max(0, firstOpen),
+      });
+    }
+    setMode(chosen);
+    setBooted(true);
+  }, [search.mode, data.settings.disabled]);
+
+  if (!data.settings.quizOpen) {
+    return (
+      <Shell>
+        <h1 className="font-display text-5xl">{t.quizClosed}</h1>
+        <p className="mt-4 max-w-xl text-muted">
+          {lang === "en" ? data.settings.welcomeEn : data.settings.welcomeIt}
+        </p>
+      </Shell>
+    );
+  }
+
+  if (!booted) {
+    return (
+      <Shell>
+        <Pending />
+      </Shell>
+    );
+  }
+
+  if (!mode) return <ChooseRoute />;
+
+  return <Questionnaire key={mode} mode={mode} seed={seed} disabled={data.settings.disabled} />;
+}
+
+function ChooseRoute() {
+  const { lang } = useLang();
+  const t = copy(lang);
+  return (
+    <Shell>
+      <div className="panel relative mx-auto max-w-3xl animate-rise !p-8 text-center sm:!p-12">
+        <Corners />
+        <p className="kicker">{t.heroKicker}</p>
+        <h1 className="mt-3 font-display text-5xl">{t.modeTitle}</h1>
+        <p className="mx-auto mt-4 max-w-xl text-muted">{t.modeLead}</p>
+        <div className="mt-8 grid gap-3 text-left sm:grid-cols-2">
+          {(
+            [
+              ["rapido", t.modeQuick, t.modeQuickMeta, <Compass key="c" className="size-5" />],
+              ["completo", t.modeFull, t.modeFullMeta, <MapIcon key="m" className="size-5" />],
+            ] as const
+          ).map(([id, title, meta, icon]) => (
+            <Link
+              key={id}
+              to="/quiz"
+              search={{ mode: id }}
+              className={`group flex items-center gap-4 border px-5 py-4 transition-colors ${
+                id === "completo"
+                  ? "border-ink bg-ink text-card hover:border-accent-2 hover:bg-accent-2"
+                  : "border-line bg-card/70 hover:border-ink"
+              }`}
+            >
+              {icon}
+              <span className="flex-1">
+                <span className="sc block text-[1.15rem]">{title}</span>
+                <span
+                  className={`block text-[0.98rem] ${id === "completo" ? "text-card/75" : "text-muted"}`}
+                >
+                  {meta}
+                </span>
+              </span>
+              <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
+            </Link>
+          ))}
+        </div>
+      </div>
+    </Shell>
+  );
+}
+
+function Questionnaire({
+  mode,
+  seed,
+  disabled,
+}: {
+  mode: Mode;
+  seed: { answers: Record<number, number>; index: number };
+  disabled: number[];
+}) {
   const navigate = useNavigate();
   const { lang } = useLang();
   const t = copy(lang);
-  const questions = useMemo(
-    () => enabledQuestions(data.settings.disabled),
-    [data.settings.disabled],
-  );
-  const [index, setIndex] = useState(0);
-  const [answers, setAnswers] = useState<Record<number, number>>({});
-  const [ready, setReady] = useState(false);
+  const questions = useMemo(() => routeQuestions(mode, disabled), [mode, disabled]);
+  const [index, setIndex] = useState(seed.index);
+  const [answers, setAnswers] = useState<Record<number, number>>(seed.answers);
   const [auto, setAuto] = useState(true);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const timer = useRef<number | null>(null);
 
   useEffect(() => {
-    const raw = sessionStorage.getItem(DRAFT);
-    if (raw) {
-      try {
-        const parsed = JSON.parse(raw) as { answers?: Record<string, number>; index?: number };
-        const next: Record<number, number> = {};
-        for (const [key, value] of Object.entries(parsed.answers ?? {})) {
-          if (value === -2 || value === -1 || value === 0 || value === 1 || value === 2) {
-            next[Number(key)] = value;
-          }
-        }
-        setAnswers(next);
-        setIndex(typeof parsed.index === "number" ? parsed.index : 0);
-      } catch {
-        sessionStorage.removeItem(DRAFT);
-      }
-    }
     setAuto(localStorage.getItem(AUTO) !== "0");
-    setReady(true);
   }, []);
 
   useEffect(() => {
-    if (!ready) return;
-    sessionStorage.setItem(DRAFT, JSON.stringify({ answers, index }));
-  }, [answers, index, ready]);
+    sessionStorage.setItem(DRAFT, JSON.stringify({ answers, index, mode }));
+  }, [answers, index, mode]);
 
   useEffect(
     () => () => {
@@ -84,7 +196,7 @@ function QuizPage() {
       setError("");
       if (timer.current) window.clearTimeout(timer.current);
       if (auto && safeIndex < questions.length - 1) {
-        timer.current = window.setTimeout(() => setIndex(safeIndex + 1), 320);
+        timer.current = window.setTimeout(() => setIndex(safeIndex + 1), 340);
       }
     },
     [question, auto, safeIndex, questions.length],
@@ -106,18 +218,7 @@ function QuizPage() {
     return () => window.removeEventListener("keydown", onKey);
   }, [questions.length, question, answers, choose]);
 
-  if (!data.settings.quizOpen) {
-    return (
-      <Shell>
-        <h1 className="font-display text-4xl">{t.quizClosed}</h1>
-        <p className="mt-4 max-w-xl text-muted">
-          {lang === "en" ? data.settings.welcomeEn : data.settings.welcomeIt}
-        </p>
-      </Shell>
-    );
-  }
-
-  if (!ready || !question) {
+  if (!question) {
     return (
       <Shell>
         <Pending />
@@ -142,7 +243,7 @@ function QuizPage() {
     for (const item of questions) payload[String(item.id)] = answers[item.id];
     const device = window.matchMedia("(max-width: 767px)").matches ? "mobile" : "desktop";
     const res = await submitAssessment({
-      data: { answers: payload, lang, visitorKey: visitorKey(), device },
+      data: { answers: payload, lang, visitorKey: visitorKey(), device, mode },
     });
     setBusy(false);
     if (!res.ok) {
@@ -157,68 +258,89 @@ function QuizPage() {
     <Shell>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="kicker">
-          {t.questionOf} <span className="text-ink tabular-nums">{safeIndex + 1}</span> {t.of}{" "}
-          {questions.length}
+          {t.plate} <span className="text-ink">{roman(safeIndex + 1)}</span>
+          <span className="mx-2 opacity-50">·</span>
+          <span className="tabular-nums">
+            {safeIndex + 1} / {questions.length}
+          </span>
+          <span className="mx-2 opacity-50">·</span>
+          {mode === "rapido" ? t.modeQuick : t.modeFull}
         </p>
-        <label className="inline-flex min-h-9 cursor-pointer items-center gap-2 text-sm text-muted">
-          <input
-            type="checkbox"
-            className="size-4 accent-[var(--color-accent)]"
-            checked={auto}
-            onChange={(e) => {
-              setAuto(e.target.checked);
-              localStorage.setItem(AUTO, e.target.checked ? "1" : "0");
-            }}
-          />
-          {t.autoAdvance}
-        </label>
+        <div className="flex items-center gap-4">
+          <label className="inline-flex min-h-9 cursor-pointer items-center gap-2 text-base text-muted">
+            <input
+              type="checkbox"
+              className="size-4 accent-[var(--color-accent-2)]"
+              checked={auto}
+              onChange={(e) => {
+                setAuto(e.target.checked);
+                localStorage.setItem(AUTO, e.target.checked ? "1" : "0");
+              }}
+            />
+            {t.autoAdvance}
+          </label>
+          <Link
+            to="/quiz"
+            search={{ mode: mode === "rapido" ? "completo" : "rapido" }}
+            className="text-base text-muted underline-offset-4 hover:text-ink hover:underline"
+          >
+            {t.changeRoute}
+          </Link>
+        </div>
       </div>
 
-      {/* segmented progress — every segment jumps to its question */}
-      <div className="mt-4 flex gap-1" aria-label={t.jumpTo}>
-        {questions.map((q, i) => {
-          const answered = answers[q.id] != null;
-          return (
-            <button
-              key={q.id}
-              type="button"
-              aria-label={`${t.jumpTo} ${i + 1}`}
-              onClick={() => setIndex(i)}
-              className="group flex h-6 flex-1 items-center"
-            >
-              <span
-                className={`h-1.5 w-full rounded-full transition-colors ${
-                  i === safeIndex
-                    ? "bg-accent-2"
-                    : answered
-                      ? "bg-ink/70 group-hover:bg-ink"
-                      : "bg-paper-2 group-hover:bg-line"
-                }`}
-              />
-            </button>
-          );
-        })}
+      {/* the route: one waypoint per statement, each jumps to it */}
+      <div className="relative mt-5" aria-label={t.jumpTo}>
+        <span className="absolute inset-x-0 top-1/2 border-t border-dashed border-line" />
+        <div className="relative flex items-center justify-between">
+          {questions.map((q, i) => {
+            const answered = answers[q.id] != null;
+            const here = i === safeIndex;
+            return (
+              <button
+                key={q.id}
+                type="button"
+                aria-label={`${t.jumpTo} ${i + 1}`}
+                onClick={() => setIndex(i)}
+                className="group flex h-7 flex-1 items-center justify-center"
+              >
+                <span
+                  className={`block rotate-45 border transition-all ${
+                    here
+                      ? "size-3 border-accent-2 bg-accent-2"
+                      : answered
+                        ? "size-[7px] border-ink bg-ink group-hover:scale-150"
+                        : "size-[7px] border-line bg-paper group-hover:border-ink"
+                  }`}
+                />
+              </button>
+            );
+          })}
+        </div>
       </div>
-      <p className="mt-1 text-xs tabular-nums text-muted">
+      <p className="mt-1 text-sm tabular-nums text-muted">
         {done}/{questions.length} {t.answered}
       </p>
 
       <div key={question.id} className="animate-rise">
-        <h1 className="mt-10 min-h-[6.5rem] max-w-3xl font-display text-[1.9rem] leading-snug sm:text-[2.6rem] sm:leading-tight">
+        <p className="sc mt-10 text-[1.02rem] text-accent-2">
+          {t.topic}: {TOPICS[question.topic][lang]}
+        </p>
+        <h1 className="mt-3 min-h-[7.5rem] max-w-3xl font-display text-[2.05rem] leading-[1.18] sm:text-[2.75rem]">
           {lang === "en" ? question.en : question.it}
         </h1>
 
-        {/* desktop: a visual Likert scale */}
+        {/* desktop: a visual five-point scale */}
         <div className="mt-10 hidden sm:block" role="radiogroup">
           <div className="relative flex items-center justify-between px-2">
-            <span className="absolute left-10 right-10 top-1/2 h-px bg-line" />
+            <span className="absolute left-12 right-12 top-1/2 h-px bg-ink/40" />
             {CHOICES.map((choice, i) => {
               const on = selected === choice.value;
               const tone =
                 choice.value < 0
-                  ? "var(--color-axis-e)"
+                  ? "var(--color-accent-2)"
                   : choice.value > 0
-                    ? "var(--color-axis-a)"
+                    ? "var(--color-accent)"
                     : "var(--color-muted)";
               return (
                 <button
@@ -228,29 +350,36 @@ function QuizPage() {
                   aria-checked={on}
                   aria-label={choice[lang]}
                   onClick={() => choose(choice.value)}
-                  className="relative flex w-20 justify-center"
+                  className="relative flex w-24 justify-center"
                 >
                   <span
-                    className={`${DOT[i]} rounded-full border-2 transition-all duration-200 hover:scale-110`}
+                    className={`${DOT[i]} relative flex items-center justify-center rounded-full border-2 transition-all duration-200 hover:scale-110`}
                     style={{
                       borderColor: tone,
                       background: on ? tone : "var(--color-card)",
-                      boxShadow: on
-                        ? `0 0 0 6px color-mix(in oklab, ${tone} 18%, transparent)`
-                        : undefined,
+                      boxShadow: on ? `0 0 0 5px var(--color-paper), 0 0 0 6px ${tone}` : undefined,
                     }}
-                  />
+                  >
+                    {on ? (
+                      <svg viewBox="-10 -10 20 20" className="size-1/2">
+                        <path
+                          d="M0 -9 L2 -2 L9 0 L2 2 L0 9 L-2 2 L-9 0 L-2 -2 Z"
+                          fill="var(--color-card)"
+                        />
+                      </svg>
+                    ) : null}
+                  </span>
                 </button>
               );
             })}
           </div>
-          <div className="mt-3 flex justify-between px-2 text-sm">
+          <div className="mt-3 flex justify-between px-2 text-base">
             {CHOICES.map((choice, i) => (
               <span
                 key={choice.value}
-                className={`w-20 text-center leading-tight ${selected === choice.value ? "font-medium text-ink" : "text-muted"}`}
+                className={`w-24 text-center leading-tight ${selected === choice.value ? "text-ink" : "text-muted"}`}
               >
-                <span className="block text-xs tabular-nums opacity-60">{i + 1}</span>
+                <span className="sc block text-sm opacity-60">{roman(i + 1)}</span>
                 {choice[lang]}
               </span>
             ))}
@@ -268,8 +397,8 @@ function QuizPage() {
                 role="radio"
                 aria-checked={on}
                 onClick={() => choose(choice.value)}
-                className={`min-h-13 rounded-2xl border px-4 py-3 text-left text-base transition-colors ${
-                  on ? "border-ink bg-ink text-paper" : "border-line bg-card text-ink"
+                className={`min-h-13 border px-4 py-3 text-left text-[1.1rem] transition-colors ${
+                  on ? "border-ink bg-ink text-card" : "border-line bg-card/80 text-ink"
                 }`}
               >
                 {choice[lang]}
@@ -279,7 +408,7 @@ function QuizPage() {
         </div>
       </div>
 
-      {error ? <p className="mt-4 text-sm text-accent-2">{error}</p> : null}
+      {error ? <p className="mt-4 text-accent-2">{error}</p> : null}
 
       <div className="mt-10 flex flex-wrap items-center gap-3">
         <button
@@ -313,7 +442,7 @@ function QuizPage() {
             <ArrowRight className="size-4" />
           </button>
         ) : null}
-        <span className="ml-auto hidden text-xs text-muted md:inline">{t.keysHint}</span>
+        <span className="ml-auto hidden text-sm text-muted md:inline">{t.keysHint}</span>
       </div>
     </Shell>
   );

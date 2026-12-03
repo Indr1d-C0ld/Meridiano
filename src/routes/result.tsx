@@ -3,23 +3,38 @@ import { Check, Copy, Share2, Star } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { AxisBars, Meters } from "@/components/axis-bars";
 import { CompassPlane } from "@/components/compass-plane";
+import { Corners, Plate, Rule } from "@/components/ornaments";
 import { Shell } from "@/components/shell";
+import { WindRose } from "@/components/wind-rose";
 import {
   AXES,
   AXIS_COLOR,
   META,
+  POLES,
   PROFILES,
   axisReadings,
   choiceLabel,
   contributions,
   profileById,
   rankProfiles,
+  signed,
   type Axis,
   type Lang,
+  type Profile,
+  type Scores,
 } from "@/lib/compass/bank";
 import { getAssessment, submitFeedback } from "@/lib/compass/fns";
 import { copy, errText } from "@/lib/compass/i18n";
 import { useLang, visitorKey } from "@/lib/compass/lang";
+import {
+  narrative,
+  percentiles,
+  rareAnswers,
+  tensions,
+  topicMap,
+  type Percentiles,
+} from "@/lib/compass/reading";
+import { absoluteUrl } from "@/lib/site";
 
 export const Route = createFileRoute("/result")({
   validateSearch: (search: Record<string, unknown>) => ({
@@ -70,7 +85,7 @@ function ResultPage() {
   if (state !== "ready" || !pack) {
     return (
       <Shell>
-        <h1 className="font-display text-4xl">{t.emptyResult}</h1>
+        <h1 className="font-display text-5xl">{t.emptyResult}</h1>
         {error ? <p className="mt-4 text-muted">{error}</p> : null}
         <Link to="/quiz" className="btn btn-primary mt-8">
           {t.start}
@@ -80,6 +95,18 @@ function ResultPage() {
   }
 
   return <Verdict pack={pack} setPack={setPack} lang={lang} />;
+}
+
+function meanOf(points: Scores[]): Scores | null {
+  if (points.length < 5) return null;
+  const sum = { e: 0, a: 0, c: 0, s: 0 };
+  for (const p of points) for (const a of AXES) sum[a] += p[a];
+  return {
+    e: Math.round(sum.e / points.length),
+    a: Math.round(sum.a / points.length),
+    c: Math.round(sum.c / points.length),
+    s: Math.round(sum.s / points.length),
+  };
 }
 
 function Verdict({ pack, setPack, lang }: { pack: Pack; setPack: (p: Pack) => void; lang: Lang }) {
@@ -94,6 +121,14 @@ function Verdict({ pack, setPack, lang }: { pack: Pack; setPack: (p: Pack) => vo
   const second = ranked.find((r) => r.profile.id !== profile.id);
   const secondClose = second != null && second.distance - best.distance < 16;
   const readings = axisReadings(row, lang);
+  const mean = useMemo(() => meanOf(pack.crowd), [pack.crowd]);
+  const pct = useMemo(() => percentiles(row, pack.crowd), [row, pack.crowd]);
+  const story = narrative(row, lang, pct);
+  const date = new Date(row.createdAt).toLocaleDateString(lang === "it" ? "it-IT" : "en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
   const portrait = row.cautious
     ? t.portraitFar
     : affinity >= 70
@@ -104,88 +139,127 @@ function Verdict({ pack, setPack, lang }: { pack: Pack; setPack: (p: Pack) => vo
 
   return (
     <Shell wide>
-      {/* hero */}
-      <section className="panel relative animate-rise overflow-hidden !p-7 sm:!p-10">
-        <div
-          className="pointer-events-none absolute -right-24 -top-24 size-80 rounded-full opacity-20 blur-3xl"
-          style={{ background: "var(--color-accent-2)" }}
-        />
-        <div className="relative grid gap-8 lg:grid-cols-[1.4fr_1fr] lg:items-end">
+      {/* cartouche */}
+      <section className="panel relative animate-rise overflow-hidden !p-7 sm:!p-12">
+        <Corners />
+        <div className="relative grid gap-8 lg:grid-cols-[1.25fr_1fr] lg:items-center">
           <div>
-            <p className="kicker">{t.resultKicker}</p>
-            <h1 className="mt-3 font-display text-5xl sm:text-6xl">{profile.name[lang]}</h1>
-            <p className="mt-5 max-w-2xl text-lg">{profile.blurb[lang]}</p>
+            <p className="kicker">
+              {t.resultKicker} · {t.modeName[row.mode] ?? row.mode} · {date}
+            </p>
+            <h1 className="mt-3 font-display text-[2.5rem] leading-[0.98] [overflow-wrap:anywhere] sm:text-[4.4rem]">
+              {profile.name[lang]}
+            </h1>
+            <p className="mt-5 max-w-2xl text-[1.25rem] leading-relaxed">{profile.blurb[lang]}</p>
             {row.cautious ? (
-              <p className="mt-4 max-w-2xl rounded-xl border border-accent-2/40 bg-accent-2/10 px-4 py-3 text-sm">
+              <p className="mt-4 max-w-2xl border-l-2 border-accent-2 bg-accent-2/8 px-4 py-3 text-base">
                 {t.cautious}
               </p>
             ) : null}
-            <div className="mt-5 flex flex-wrap gap-2">
+            <p className="kicker mt-6">{t.coordinates}</p>
+            <div className="mt-2 flex flex-wrap gap-2">
               {AXES.map((axis) => (
-                <span key={axis} className="chip">
-                  <span className="size-2 rounded-full" style={{ background: AXIS_COLOR[axis] }} />
-                  {META[axis][lang]} {row[axis] > 0 ? "+" : ""}
-                  {row[axis]}
+                <span key={axis} className="chip tabular-nums" style={{ color: AXIS_COLOR[axis] }}>
+                  {META[axis][lang]} {signed(row[axis])}
                 </span>
               ))}
             </div>
+            <div className="mt-7 max-w-md">
+              <Meters
+                items={[
+                  { label: t.confidence, value: row.confidence },
+                  { label: t.intensity, value: row.intensity },
+                  { label: t.coherence, value: row.coherence },
+                ]}
+              />
+            </div>
           </div>
-          <Meters
-            items={[
-              { label: t.confidence, value: row.confidence },
-              { label: t.intensity, value: row.intensity },
-              { label: t.coherence, value: row.coherence },
-            ]}
-          />
+          <figure>
+            <WindRose
+              scores={row}
+              lang={lang}
+              ghost={mean}
+              className="mx-auto w-full max-w-[26rem]"
+            />
+            <figcaption className="mx-auto mt-2 max-w-sm text-center text-sm italic text-muted">
+              {t.roseHelp}
+            </figcaption>
+          </figure>
         </div>
+      </section>
+
+      {/* reading */}
+      <section className="mt-12 grid gap-8 lg:grid-cols-[1fr_20rem]">
+        <Plate n={1} title={t.readingTitle}>
+          <div className="mt-4 space-y-3 text-[1.2rem] leading-relaxed">
+            {story.map((p, i) => (
+              <p key={i} className={i === 0 ? "drop-cap" : ""}>
+                {p}
+              </p>
+            ))}
+          </div>
+        </Plate>
+        <aside className="self-start border-l border-line pl-6">
+          <p className="kicker">{t.nearestTitle}</p>
+          <ol className="mt-3 space-y-2">
+            {ranked.slice(0, 3).map((r, i) => (
+              <li key={r.profile.id} className="flex items-baseline justify-between gap-3">
+                <Link to="/atlante" hash={r.profile.id} className="link">
+                  {r.profile.name[lang]}
+                </Link>
+                <span className="tabular-nums text-muted">{i === 0 ? affinity : r.affinity}</span>
+              </li>
+            ))}
+          </ol>
+        </aside>
       </section>
 
       {/* axes + compass */}
-      <section className="mt-6 grid gap-6 lg:grid-cols-2">
+      <section className="mt-10 grid gap-6 lg:grid-cols-2">
         <div className="panel">
-          <AxisBars readings={readings} />
+          <AxisBars readings={readings} meanByAxis={mean ?? undefined} />
         </div>
         <div className="panel">
-          <h2 className="font-display text-2xl">{t.compassTitle}</h2>
-          <p className="mt-2 text-sm text-muted">{t.compassHelp}</p>
+          <h2 className="font-display text-3xl">{t.compassTitle}</h2>
+          <p className="mt-1 text-base text-muted">{t.compassHelp}</p>
           <div className="mt-4">
-            <CompassPlane you={row} crowd={pack.crowd} lang={lang} highlight={profile.id} />
+            <CompassPlane
+              you={row}
+              crowd={pack.crowd}
+              lang={lang}
+              highlight={profile.id}
+              mean={mean}
+            />
           </div>
         </div>
       </section>
 
+      {pct ? <CrowdCompare pct={pct} you={row} lang={lang} /> : null}
+
+      <Rule className="mt-14" star />
+
+      <Tensions answers={row.answers} lang={lang} />
+      <Topics answers={row.answers} lang={lang} />
       <Moved answers={row.answers} lang={lang} />
+      {Object.keys(pack.dist).length > 0 ? (
+        <Rare answers={row.answers} dist={pack.dist} lang={lang} />
+      ) : null}
+
+      <Rule className="mt-14" star />
 
       {/* nearest families + figure */}
-      <section className="mt-6 grid gap-6 lg:grid-cols-[1.2fr_1fr]">
+      <section className="mt-12 grid gap-6 lg:grid-cols-[1fr_1.15fr]">
         <Nearest ranked={ranked} lang={lang} />
         {pack.showFigures ? (
-          <div className="panel flex flex-col">
-            <p className="kicker">{portrait}</p>
-            <h2 className="mt-2 font-display text-4xl">{profile.figure}</h2>
-            <p className="mt-1 text-sm text-muted">
-              {profile.years} · {profile.role[lang]}
-            </p>
-            <p className="mt-4">{profile.why[lang]}</p>
-            <div className="mt-5">
-              <div className="flex justify-between text-sm">
-                <span className="text-muted">{t.affinity}</span>
-                <span className="font-medium tabular-nums">{affinity}</span>
-              </div>
-              <div className="mt-1.5 h-2 rounded-full bg-paper-2">
-                <div className="h-full rounded-full bg-accent" style={{ width: `${affinity}%` }} />
-              </div>
-            </div>
-            {secondClose && second ? (
-              <p className="mt-4 text-sm text-muted">
-                {t.secondEcho}: <span className="text-ink">{second.profile.name[lang]}</span> ·{" "}
-                {second.profile.figure}
-              </p>
-            ) : null}
-            <p className="mt-auto pt-5 text-xs text-muted">{t.figureNote}</p>
-          </div>
+          <FigureCard
+            profile={profile}
+            lang={lang}
+            portrait={portrait}
+            affinity={affinity}
+            second={secondClose && second ? second.profile : null}
+          />
         ) : (
-          <div className="panel text-sm text-muted">{t.noFigure}</div>
+          <div className="panel text-muted">{t.noFigure}</div>
         )}
       </section>
 
@@ -197,7 +271,7 @@ function Verdict({ pack, setPack, lang }: { pack: Pack; setPack: (p: Pack) => vo
       </section>
 
       <div className="mt-10 flex flex-col gap-3 sm:flex-row">
-        <Link to="/quiz" className="btn btn-ghost">
+        <Link to="/quiz" search={{ mode: "completo" }} className="btn btn-ghost">
           {t.redo}
         </Link>
         <Link to="/stats" className="btn btn-primary">
@@ -208,19 +282,137 @@ function Verdict({ pack, setPack, lang }: { pack: Pack; setPack: (p: Pack) => vo
   );
 }
 
+function CrowdCompare({ pct, you, lang }: { pct: Percentiles; you: Scores; lang: Lang }) {
+  const t = copy(lang);
+  return (
+    <section className="mt-6 panel">
+      <h2 className="font-display text-3xl">{t.crowdCompareTitle}</h2>
+      <p className="mt-1 text-base text-muted">{t.crowdCompareHelp}</p>
+      <ul className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {AXES.map((axis) => {
+          const up = you[axis] >= 0;
+          const share = up ? pct[axis] : 100 - pct[axis];
+          return (
+            <li key={axis}>
+              <p className="sc text-base" style={{ color: AXIS_COLOR[axis] }}>
+                {META[axis][lang]}
+              </p>
+              <p className="mt-1 font-display text-4xl tabular-nums">{share}%</p>
+              <p className="text-base text-muted">
+                {t.pctAbove} «{POLES[axis][lang][up ? 1 : 0].toLowerCase()}» {t.pctOf} {share}%{" "}
+                {t.pctParticipants}
+              </p>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+function Tensions({ answers, lang }: { answers: Record<number, number>; lang: Lang }) {
+  const t = copy(lang);
+  const list = useMemo(() => tensions(answers), [answers]);
+  if (Object.keys(answers).length === 0) return null;
+  return (
+    <section className="mt-12">
+      <Plate n={2} title={t.tensionsTitle} lead={t.tensionsHelp} />
+      {list.length === 0 ? (
+        <p className="mt-5 text-muted">{t.noTensions}</p>
+      ) : (
+        <ul className="mt-6 grid gap-5 lg:grid-cols-2">
+          {list.slice(0, 4).map((item) => (
+            <li key={item.axis} className="panel">
+              <p className="sc text-base" style={{ color: AXIS_COLOR[item.axis] }}>
+                {META[item.axis][lang]}
+              </p>
+              <div className="mt-3 grid gap-4">
+                {[item.pro, item.contra].map((m) => (
+                  <div
+                    key={m.question.id}
+                    className="border-l-2 pl-4"
+                    style={{ borderColor: AXIS_COLOR[item.axis] }}
+                  >
+                    <p className="italic">«{lang === "en" ? m.question.en : m.question.it}»</p>
+                    <p className="mt-1 text-base text-muted">
+                      {choiceLabel(m.answer, lang)} · {t.tensionPulls}{" "}
+                      <span className="text-ink">
+                        {POLES[item.axis][lang][m.delta > 0 ? 1 : 0].toLowerCase()}
+                      </span>{" "}
+                      ({signed(m.delta)} {t.pts})
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function Topics({ answers, lang }: { answers: Record<number, number>; lang: Lang }) {
+  const t = copy(lang);
+  const list = useMemo(() => topicMap(answers, lang), [answers, lang]);
+  if (list.length === 0) return null;
+  return (
+    <section className="mt-12">
+      <Plate n={3} title={t.topicsTitle} lead={t.topicsHelp} />
+      <ul className="panel mt-6 grid gap-x-10 gap-y-4 sm:grid-cols-2">
+        {list.map((item) => {
+          const color = AXIS_COLOR[item.axis];
+          const pos = 50 + item.value / 2;
+          return (
+            <li key={item.topic}>
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="font-display text-xl">{item.label}</span>
+                <span className="text-base tabular-nums" style={{ color }}>
+                  {signed(item.value)}
+                </span>
+              </div>
+              <div className="relative mt-1 h-3">
+                <span className="absolute inset-x-0 top-1/2 h-px bg-ink/40" />
+                <span className="absolute left-1/2 top-0 h-3 w-px bg-ink/60" />
+                <span
+                  className="absolute top-1/2 h-1.5 -translate-y-1/2"
+                  style={{
+                    left: `${Math.min(50, pos)}%`,
+                    width: `${Math.abs(item.value) / 2}%`,
+                    background: color,
+                    opacity: 0.75,
+                  }}
+                />
+                <span
+                  className="absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rotate-45 border border-card"
+                  style={{ left: `${pos}%`, background: color }}
+                />
+              </div>
+              <div className="mt-0.5 flex justify-between text-sm italic text-muted">
+                <span>{POLES[item.axis][lang][0]}</span>
+                <span className="sc not-italic">
+                  {META[item.axis][lang]} · {item.n}
+                </span>
+                <span>{POLES[item.axis][lang][1]}</span>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
 function Moved({ answers, lang }: { answers: Record<number, number>; lang: Lang }) {
   const t = copy(lang);
-  const moves = useMemo(() => contributions(answers, []), [answers]);
+  const moves = useMemo(() => contributions(answers), [answers]);
   const [axis, setAxis] = useState<Axis>("e");
   if (Object.keys(answers).length === 0) return null;
-  const list = moves[axis].slice(0, 4);
+  const list = moves[axis].slice(0, 5);
   return (
-    <section className="panel mt-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h2 className="font-display text-2xl">{t.movedTitle}</h2>
-          <p className="mt-2 max-w-2xl text-sm text-muted">{t.movedHelp}</p>
-        </div>
+    <section className="mt-12">
+      <Plate n={4} title={t.movedTitle} lead={t.movedHelp} />
+      <div className="panel mt-6">
         <div className="tabs" role="tablist">
           {AXES.map((a) => (
             <button
@@ -231,49 +423,80 @@ function Moved({ answers, lang }: { answers: Record<number, number>; lang: Lang 
               aria-selected={axis === a}
               onClick={() => setAxis(a)}
             >
-              <span
-                className="mr-1.5 inline-block size-2 rounded-full"
-                style={{ background: AXIS_COLOR[a] }}
-              />
               {META[a][lang]}
             </button>
           ))}
         </div>
+        {list.length === 0 ? (
+          <p className="mt-5 text-muted">{t.noMoves}</p>
+        ) : (
+          <ol key={axis} className="mt-4 divide-y divide-line">
+            {list.map((m) => {
+              const toward = m.delta < 0 ? POLES[axis][lang][0] : POLES[axis][lang][1];
+              return (
+                <li
+                  key={m.question.id}
+                  className="grid animate-fade gap-2 py-4 sm:grid-cols-[1fr_auto] sm:gap-6"
+                >
+                  <div>
+                    <p>{lang === "en" ? m.question.en : m.question.it}</p>
+                    <p className="mt-1 text-base text-muted">
+                      {t.youAnswered}:{" "}
+                      <span className="text-ink">{choiceLabel(m.answer, lang)}</span>
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-3 sm:justify-end">
+                    <span
+                      className="border px-3 py-0.5 font-display text-lg tabular-nums"
+                      style={{ color: AXIS_COLOR[axis], borderColor: AXIS_COLOR[axis] }}
+                    >
+                      {signed(m.delta)} {t.pts}
+                    </span>
+                    <span className="text-base italic text-muted">→ {toward}</span>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        )}
       </div>
+    </section>
+  );
+}
+
+function Rare({
+  answers,
+  dist,
+  lang,
+}: {
+  answers: Record<number, number>;
+  dist: Pack["dist"];
+  lang: Lang;
+}) {
+  const t = copy(lang);
+  const list = useMemo(() => rareAnswers(answers, dist), [answers, dist]);
+  return (
+    <section className="mt-12">
+      <Plate n={5} title={t.rareTitle} lead={t.rareHelp} />
       {list.length === 0 ? (
-        <p className="mt-5 text-sm text-muted">{t.noMoves}</p>
+        <p className="mt-5 text-muted">{t.rareNone}</p>
       ) : (
-        <ol key={axis} className="mt-5 divide-y divide-line">
-          {list.map((m) => {
-            const toward = m.delta < 0 ? t.poles[axis][0] : t.poles[axis][1];
-            return (
-              <li
-                key={m.question.id}
-                className="grid animate-fade gap-2 py-4 sm:grid-cols-[1fr_auto] sm:gap-6"
-              >
-                <div>
-                  <p>{lang === "en" ? m.question.en : m.question.it}</p>
-                  <p className="mt-1 text-sm text-muted">
-                    {t.youAnswered}: <span className="text-ink">{choiceLabel(m.answer, lang)}</span>
-                  </p>
-                </div>
-                <div className="flex items-center gap-3 sm:justify-end">
-                  <span
-                    className="rounded-full px-3 py-1 text-sm font-medium tabular-nums"
-                    style={{
-                      color: AXIS_COLOR[axis],
-                      background: `color-mix(in oklab, ${AXIS_COLOR[axis]} 14%, transparent)`,
-                    }}
-                  >
-                    {m.delta > 0 ? "+" : ""}
-                    {m.delta} {t.pts}
-                  </span>
-                  <span className="text-sm text-muted">→ {toward}</span>
-                </div>
-              </li>
-            );
-          })}
-        </ol>
+        <ul className="mt-6 grid gap-4 md:grid-cols-2">
+          {list.slice(0, 6).map((r) => (
+            <li key={r.question.id} className="panel flex gap-5">
+              <div className="shrink-0 text-center">
+                <p className="font-display text-4xl tabular-nums text-accent-2">{r.share}%</p>
+                <p className="text-sm text-muted">{t.rareShare}</p>
+              </div>
+              <div>
+                <p className="italic">«{lang === "en" ? r.question.en : r.question.it}»</p>
+                <p className="mt-1 text-base text-muted">
+                  {t.youAnswered}: <span className="text-ink">{choiceLabel(r.answer, lang)}</span>
+                </p>
+              </div>
+            </li>
+          ))}
+        </ul>
       )}
     </section>
   );
@@ -282,41 +505,112 @@ function Moved({ answers, lang }: { answers: Record<number, number>; lang: Lang 
 function Nearest({ ranked, lang }: { ranked: ReturnType<typeof rankProfiles>; lang: Lang }) {
   const t = copy(lang);
   const [all, setAll] = useState(false);
-  const list = all ? ranked : ranked.slice(0, 5);
+  const list = all ? ranked : ranked.slice(0, 6);
   return (
     <div className="panel">
-      <h2 className="font-display text-2xl">{t.nearestTitle}</h2>
-      <p className="mt-2 text-sm text-muted">{t.nearestHelp}</p>
+      <h2 className="font-display text-3xl">{t.nearestTitle}</h2>
+      <p className="mt-1 text-base text-muted">{t.nearestHelp}</p>
       <ol className="mt-5 flex flex-col gap-3">
         {list.map((r, i) => (
           <li key={r.profile.id}>
-            <div className="flex items-baseline justify-between gap-3 text-sm">
-              <span className={i === 0 ? "font-medium" : ""}>
-                <span className="mr-2 tabular-nums text-muted">{i + 1}.</span>
+            <div className="flex items-baseline justify-between gap-3">
+              <Link
+                to="/atlante"
+                hash={r.profile.id}
+                className={`hover:underline ${i === 0 ? "font-display text-xl" : ""}`}
+              >
+                <span className="sc mr-2 tabular-nums text-muted">{i + 1}.</span>
                 {r.profile.name[lang]}
-              </span>
+              </Link>
               <span className="tabular-nums text-muted">{r.affinity}</span>
             </div>
-            <div className="mt-1 h-1.5 rounded-full bg-paper-2">
+            <div className="mt-1 flex h-1.5 border border-ink/50">
               <div
-                className="h-full rounded-full transition-[width] duration-700"
+                className="h-full transition-[width] duration-700"
                 style={{
                   width: `${Math.max(2, r.affinity)}%`,
-                  background: i === 0 ? "var(--color-accent-2)" : "var(--color-accent)",
-                  opacity: i === 0 ? 1 : 0.55,
+                  background: i === 0 ? "var(--color-accent-2)" : "var(--color-ink)",
+                  opacity: i === 0 ? 1 : 0.5,
                 }}
               />
             </div>
           </li>
         ))}
       </ol>
-      <button
-        type="button"
-        className="mt-4 text-sm text-accent underline-offset-4 hover:underline"
-        onClick={() => setAll(!all)}
-      >
+      <button type="button" className="link mt-4 text-base" onClick={() => setAll(!all)}>
         {all ? t.fewerFamilies : t.allFamilies}
       </button>
+    </div>
+  );
+}
+
+function FigureCard({
+  profile,
+  lang,
+  portrait,
+  affinity,
+  second,
+}: {
+  profile: Profile;
+  lang: Lang;
+  portrait: string;
+  affinity: number;
+  second: Profile | null;
+}) {
+  const t = copy(lang);
+  return (
+    <div className="panel relative flex flex-col !p-7">
+      <Corners color="var(--color-accent-2)" size={26} />
+      <p className="kicker">{portrait}</p>
+      <h2 className="mt-2 font-display text-5xl">{profile.figure}</h2>
+      <p className="mt-1 text-base italic text-muted">
+        {profile.years} · {profile.role[lang]}
+      </p>
+      <p className="mt-4 text-[1.1rem]">{profile.why[lang]}</p>
+      <dl className="mt-5 grid gap-4 sm:grid-cols-2">
+        <div>
+          <dt className="kicker !text-[0.85rem]">{t.valuesLabel}</dt>
+          <dd className="mt-1 flex flex-wrap gap-1.5">
+            {profile.values[lang].map((v) => (
+              <span key={v} className="chip !text-[0.9rem]">
+                {v}
+              </span>
+            ))}
+          </dd>
+        </div>
+        <div>
+          <dt className="kicker !text-[0.85rem]">{t.alsoLabel}</dt>
+          <dd className="mt-1 italic">{profile.also.join(", ")}</dd>
+        </div>
+      </dl>
+      <div className="mt-5 border-t border-line pt-4">
+        <p className="kicker !text-[0.85rem]">{t.critiqueLabel}</p>
+        <p className="mt-1 text-base">{profile.critique[lang]}</p>
+      </div>
+      <div className="mt-5">
+        <div className="flex justify-between text-base">
+          <span className="text-muted">{t.affinity}</span>
+          <span className="font-display text-xl tabular-nums">{affinity}</span>
+        </div>
+        <div className="mt-1 h-2 border border-ink/50">
+          <div className="h-full bg-accent" style={{ width: `${affinity}%` }} />
+        </div>
+      </div>
+      {second ? (
+        <p className="mt-4 text-base text-muted">
+          {t.secondEcho}:{" "}
+          <Link to="/atlante" hash={second.id} className="link">
+            {second.name[lang]}
+          </Link>{" "}
+          · {second.figure}
+        </p>
+      ) : null}
+      <div className="mt-auto flex flex-wrap items-end justify-between gap-3 pt-5">
+        <p className="max-w-sm text-sm italic text-muted">{t.figureNote}</p>
+        <Link to="/atlante" hash={profile.id} className="link text-base">
+          {t.atlasLink} →
+        </Link>
+      </div>
     </div>
   );
 }
@@ -326,17 +620,17 @@ function History({ pack, lang }: { pack: Pack; lang: Lang }) {
   const items = [...pack.history].reverse();
   return (
     <section className="panel mt-6">
-      <h2 className="font-display text-2xl">{t.historyTitle}</h2>
-      <p className="mt-2 text-sm text-muted">{t.historyHelp}</p>
+      <h2 className="font-display text-3xl">{t.historyTitle}</h2>
+      <p className="mt-1 text-base text-muted">{t.historyHelp}</p>
       <div className="mt-5 overflow-x-auto">
-        <table className="w-full min-w-[34rem] text-left text-sm">
-          <thead className="text-muted">
+        <table className="w-full min-w-[34rem] text-left">
+          <thead className="sc text-muted">
             <tr>
-              <th className="py-2 pr-3 font-medium">{t.when}</th>
-              <th className="py-2 pr-3 font-medium">{t.profile}</th>
+              <th className="py-2 pr-3 font-normal">{t.when}</th>
+              <th className="py-2 pr-3 font-normal">{t.profile}</th>
               {AXES.map((a) => (
-                <th key={a} className="py-2 pr-3 font-medium" style={{ color: AXIS_COLOR[a] }}>
-                  {a.toUpperCase()}
+                <th key={a} className="py-2 pr-3 font-normal" style={{ color: AXIS_COLOR[a] }}>
+                  {META[a][lang]}
                 </th>
               ))}
             </tr>
@@ -345,7 +639,7 @@ function History({ pack, lang }: { pack: Pack; lang: Lang }) {
             {items.map((h) => {
               const on = h.id === pack.assessment.id;
               return (
-                <tr key={h.id} className={`border-t border-line ${on ? "font-medium" : ""}`}>
+                <tr key={h.id} className={`border-t border-line ${on ? "font-semibold" : ""}`}>
                   <td className="py-2 pr-3 tabular-nums">
                     <Link to="/result" search={{ id: h.id }} className="hover:underline">
                       {new Date(h.createdAt).toLocaleDateString(lang === "it" ? "it-IT" : "en-GB", {
@@ -355,15 +649,14 @@ function History({ pack, lang }: { pack: Pack; lang: Lang }) {
                         minute: "2-digit",
                       })}
                     </Link>
-                    {on ? <span className="ml-2 text-xs text-accent-2">· {t.current}</span> : null}
+                    {on ? <span className="ml-2 text-sm text-accent-2">· {t.current}</span> : null}
                   </td>
                   <td className="py-2 pr-3">
                     {profileById(h.profileId)?.short[lang] ?? h.profileId}
                   </td>
                   {AXES.map((a) => (
                     <td key={a} className="py-2 pr-3 tabular-nums">
-                      {h[a] > 0 ? "+" : ""}
-                      {h[a]}
+                      {signed(h[a])}
                     </td>
                   ))}
                 </tr>
@@ -390,14 +683,14 @@ function SharePanel({
   const [copied, setCopied] = useState(false);
   const [canShare, setCanShare] = useState(false);
   useEffect(() => {
-    setUrl(`${window.location.origin}/p/${token}`);
+    setUrl(absoluteUrl(`p/${token}`));
     setCanShare(typeof navigator.share === "function");
   }, [token]);
   return (
     <div className="panel">
-      <h2 className="font-display text-2xl">{t.shareTitle}</h2>
-      <p className="mt-2 text-sm text-muted">{t.shareHelp}</p>
-      <div className="mt-4 flex items-center gap-2 rounded-xl border border-line bg-paper px-3 py-2">
+      <h2 className="font-display text-3xl">{t.shareTitle}</h2>
+      <p className="mt-1 text-base text-muted">{t.shareHelp}</p>
+      <div className="mt-4 flex items-center gap-2 border border-line bg-paper/70 px-3 py-2">
         <code className="min-w-0 flex-1 truncate text-sm">{url}</code>
       </div>
       <div className="mt-4 flex flex-wrap gap-2">
@@ -467,8 +760,8 @@ function RatingPanel({
 
   return (
     <div className="panel">
-      <h2 className="font-display text-2xl">{t.rateTitle}</h2>
-      <p className="mt-2 text-sm text-muted">{t.rateHelp}</p>
+      <h2 className="font-display text-3xl">{t.rateTitle}</h2>
+      <p className="mt-1 text-base text-muted">{t.rateHelp}</p>
       <div className="mt-4 flex gap-1" role="radiogroup" aria-label={t.rateTitle}>
         {[1, 2, 3, 4, 5].map((value) => (
           <button
@@ -478,7 +771,7 @@ function RatingPanel({
             aria-pressed={rating === value}
             disabled={locked}
             onClick={() => setRating(value)}
-            className="inline-flex size-11 items-center justify-center rounded-full transition-transform hover:scale-110"
+            className="inline-flex size-11 items-center justify-center transition-transform hover:scale-110"
           >
             <Star
               className={
@@ -489,12 +782,12 @@ function RatingPanel({
           </button>
         ))}
       </div>
-      <div className="mt-1 flex max-w-[15rem] justify-between text-xs text-muted">
+      <div className="mt-1 flex max-w-[15rem] justify-between text-sm italic text-muted">
         <span>{t.rate1}</span>
         <span>{t.rate5}</span>
       </div>
       {pack.commentsEnabled && !locked ? (
-        <label className="mt-5 block text-sm">
+        <label className="mt-5 block text-base">
           {t.commentLabel}
           <textarea
             className="mt-2"
@@ -503,7 +796,7 @@ function RatingPanel({
             placeholder={t.commentPlaceholder}
             onChange={(event) => setComment(event.target.value)}
           />
-          <span className="mt-1 block text-right text-xs tabular-nums text-muted">
+          <span className="mt-1 block text-right text-sm tabular-nums text-muted">
             {comment.length}/280
           </span>
         </label>
@@ -518,9 +811,9 @@ function RatingPanel({
           {t.sendRating}
         </button>
       ) : (
-        <p className="mt-4 text-sm text-muted">{note || t.alreadyRated}</p>
+        <p className="mt-4 text-base text-muted">{note || t.alreadyRated}</p>
       )}
-      {note && !locked ? <p className="mt-3 text-sm">{note}</p> : null}
+      {note && !locked ? <p className="mt-3 text-base">{note}</p> : null}
     </div>
   );
 }
