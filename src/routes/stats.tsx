@@ -9,6 +9,7 @@ import { AXES, AXIS_COLOR, META, profileById, signed, type Lang } from "@/lib/co
 import { getHomeData } from "@/lib/compass/fns";
 import { copy } from "@/lib/compass/i18n";
 import { useLang } from "@/lib/compass/lang";
+import { pageMeta } from "@/lib/site";
 import { divisiveness, type Distribution } from "@/lib/compass/reading";
 
 export const Route = createFileRoute("/stats")({
@@ -18,6 +19,12 @@ export const Route = createFileRoute("/stats")({
       <Pending />
     </Shell>
   ),
+  head: ({ match }) => ({
+    meta: pageMeta({
+      title: `Meridiano · ${copy(match.context.lang).navStats}`,
+      path: "stats",
+    }),
+  }),
   component: StatsPage,
 });
 

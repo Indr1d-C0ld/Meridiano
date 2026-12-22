@@ -109,6 +109,33 @@ export function primaryAxis(q: Question): Axis {
   return best;
 }
 
+/**
+ * Coherence, 0…1, corrected for chance. On each axis it takes the statements
+ * that load mainly on it and asks how often two of them pull the same way;
+ * the raw agreement (50% for someone clicking at random, whatever the length of
+ * the route) is rescaled so that 0 means "no better than chance" and 1 "always
+ * the same direction". Ticking the same box throughout also lands near 0,
+ * because statements are worded in both directions.
+ */
+export function coherenceOf(answers: Record<number, number>, qs: Question[]): number {
+  const perAxis: number[] = [];
+  for (const axis of AXES) {
+    const signs = qs
+      .filter((q) => q.w[axis] !== 0 && primaryAxis(q) === axis)
+      .map((q) => Math.sign((answers[q.id] ?? 0) * q.w[axis]))
+      .filter((sign) => sign !== 0);
+    const n = signs.length;
+    if (n < 2) continue;
+    const net = signs.reduce((sum, sign) => sum + sign, 0);
+    perAxis.push((net * net - n) / (n * (n - 1)));
+  }
+  if (perAxis.length === 0) return 0;
+  return clamp(perAxis.reduce((sum, x) => sum + x, 0) / perAxis.length, 0, 1);
+}
+
+/** Below these the verdict is flagged as a cautious reading. */
+export const CAUTION = { neutralShare: 0.4, coherence: 0.12, intensity: 0.28 };
+
 export function scoreAnswers(answers: Record<number, number>, qs: Question[]): ScoreResult {
   if (qs.length < 8) {
     throw new Error("min-questions");
@@ -127,24 +154,7 @@ export function scoreAnswers(answers: Record<number, number>, qs: Question[]): S
 
   const { e, a, c, s } = positionOf(answers, qs);
 
-  // Coherence: on each axis, how consistently the statements that load mainly
-  // on it push in the same direction.
-  const coherences: number[] = [];
-  for (const axis of AXES) {
-    const signs = qs
-      .filter((q) => q.w[axis] !== 0 && primaryAxis(q) === axis)
-      .map((q) => {
-        const v = answers[q.id] ?? 0;
-        return v === 0 ? 0 : Math.sign(v * q.w[axis]);
-      })
-      .filter((sign) => sign !== 0);
-    if (signs.length < 2) continue;
-    const pos = signs.filter((sign) => sign > 0).length;
-    coherences.push(Math.max(pos, signs.length - pos) / signs.length);
-  }
-  const coherence = coherences.length
-    ? coherences.reduce((sum, n) => sum + n, 0) / coherences.length
-    : 0.5;
+  const coherence = coherenceOf(answers, qs);
   const intensity = absSum / (2 * qs.length);
   const neutralShare = zeros / qs.length;
   // Short routes carry less evidence: confidence is scaled by coverage.
@@ -152,7 +162,10 @@ export function scoreAnswers(answers: Record<number, number>, qs: Question[]): S
   let confidence = Math.round(
     100 * coverage * (0.4 * intensity + 0.2 * (1 - neutralShare) + 0.4 * coherence),
   );
-  const cautious = neutralShare > 0.4 || coherence < 0.45 || intensity < 0.28;
+  const cautious =
+    neutralShare > CAUTION.neutralShare ||
+    coherence < CAUTION.coherence ||
+    intensity < CAUTION.intensity;
   if (cautious) confidence = Math.min(confidence, 54);
   confidence = clamp(confidence, 6, 96);
 

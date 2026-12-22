@@ -1,3 +1,4 @@
+import { useRouter } from "@tanstack/react-router";
 import {
   createContext,
   useCallback,
@@ -8,38 +9,41 @@ import {
   type ReactNode,
 } from "react";
 import type { Lang } from "@/lib/compass/bank";
-
-const KEY = "meridiano-lang";
+import { LANG_COOKIE, isLang } from "@/lib/compass/pick-lang";
 
 type LangCtx = {
   lang: Lang;
   setLang: (lang: Lang) => void;
-  ready: boolean;
 };
 
 const Ctx = createContext<LangCtx | null>(null);
 
-export function LangProvider({ children }: { children: ReactNode }) {
-  const [lang, setLangState] = useState<Lang>("it");
-  const [ready, setReady] = useState(false);
+/** `initial` is what the server rendered with (see initial-lang.ts). */
+export function LangProvider({ initial, children }: { initial: Lang; children: ReactNode }) {
+  const router = useRouter();
+  const [lang, setLangState] = useState<Lang>(initial);
 
+  const setLang = useCallback(
+    (next: Lang) => {
+      setLangState(next);
+      document.documentElement.lang = next;
+      const secure = window.location.protocol === "https:" ? "; secure" : "";
+      const path = import.meta.env.BASE_URL;
+      document.cookie = `${LANG_COOKIE}=${next}; path=${path}; max-age=31536000; samesite=lax${secure}`;
+      localStorage.setItem(LANG_COOKIE, next);
+      // Page titles come from the route context: have them recomputed.
+      void router.invalidate();
+    },
+    [router],
+  );
+
+  // Choices made before 3.1 were only in localStorage: carry them over once.
   useEffect(() => {
-    const stored = localStorage.getItem(KEY);
-    if (stored === "en" || stored === "it") setLangState(stored);
-    setReady(true);
-  }, []);
+    const stored = localStorage.getItem(LANG_COOKIE);
+    if (isLang(stored) && !document.cookie.includes(`${LANG_COOKIE}=`)) setLang(stored);
+  }, [setLang]);
 
-  useEffect(() => {
-    if (!ready) return;
-    document.documentElement.lang = lang;
-  }, [lang, ready]);
-
-  const setLang = useCallback((next: Lang) => {
-    setLangState(next);
-    localStorage.setItem(KEY, next);
-  }, []);
-
-  const value = useMemo(() => ({ lang, setLang, ready }), [lang, setLang, ready]);
+  const value = useMemo(() => ({ lang, setLang }), [lang, setLang]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
@@ -57,4 +61,18 @@ export function visitorKey() {
     localStorage.setItem(key, id);
   }
   return id;
+}
+
+/**
+ * Identifier for the visit counter: a new one every day, never the one stored
+ * with the answers, so the two cannot be matched.
+ */
+export function visitKey() {
+  const key = "meridiano-visit";
+  const today = new Date().toISOString().slice(0, 10);
+  const [day, id] = (localStorage.getItem(key) ?? "").split("|");
+  if (day === today && id) return id;
+  const next = crypto.randomUUID();
+  localStorage.setItem(key, `${today}|${next}`);
+  return next;
 }

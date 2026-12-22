@@ -31,7 +31,7 @@ cat > public/version.json <<JSON
 {"name":"Meridiano","version":"$VERSION","commit":"$COMMIT","dirty":$SPORCO,"built":"$(date -Iseconds)"}
 JSON
 echo "== build (BASE_PATH=/meridiano/), versione $VERSION ($COMMIT$([[ $SPORCO == true ]] && echo ', modifiche non committate')) =="
-BASE_PATH=/meridiano/ npm run build --silent
+BASE_PATH=/meridiano/ SITE_URL="$URL" npm run build --silent
 
 echo "== rsync verso $HOST:~/$DIR =="
 ssh "$HOST" "mkdir -p ~/$DIR/app ~/$DIR/data ~/$DIR/backup"

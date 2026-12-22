@@ -8,7 +8,8 @@
 *An observatory of political orientation, drawn like an old chart.*
 
 [![Licenza: GPL-3.0](https://img.shields.io/badge/licenza-GPL--3.0-a23b22)](LICENSE)
-![Versione 3.0.0](https://img.shields.io/badge/versione-3.0.0-2c4a62)
+![Versione 3.1.0](https://img.shields.io/badge/versione-3.1.0-2c4a62)
+[![Prove](https://github.com/Indr1d-C0ld/Meridiano/actions/workflows/prove.yml/badge.svg)](https://github.com/Indr1d-C0ld/Meridiano/actions/workflows/prove.yml)
 ![TanStack Start · React 19](https://img.shields.io/badge/TanStack_Start-React_19-2a1f14)
 ![Postgres o PGlite](https://img.shields.io/badge/DB-Postgres_%7C_PGlite-4c6a32)
 ![IT · EN](https://img.shields.io/badge/lingue-IT_%C2%B7_EN-6d3858)
@@ -58,13 +59,16 @@ Sessanta affermazioni (ventiquattro nel percorso rapido), quattro assi, ventiqua
 - **Cosa ti ha spostato di più**: le risposte che hanno pesato su ogni asse, con i punti.
 - **Dove sei in minoranza**: le risposte che pochi altri hanno dato nella stessa direzione.
 - **Famiglie vicine e ritratto**: classifica di tutte le 24 famiglie, la figura di riferimento con altre voci della stessa tradizione, le parole chiave e **l'obiezione più frequente** dei critici.
+- **Ritorno al verdetto**: l'ultimo si riapre dalla pagina iniziale e dal piè di pagina.
+- **I tuoi dati**: si cancella un verdetto, o tutti quelli del browser, direttamente dalla pagina.
 - Storico dei verdetti dello stesso browser, **link di condivisione** pubblico (solo assi, famiglia e bussola, mai le risposte) e giudizio di realismo con commento facoltativo.
 
 **Il resto del sito**
 - **Atlante**: le 24 famiglie su una carta d'insieme e in 24 tavole, ciascuna con la sua rosa, figura, parole chiave, critica e vicine.
 - **Metodo**: come si calcola tutto, i limiti dichiarati e la tavola completa dei pesi, filtrabile per tema.
+- **Lingua** scelta dal server in base al browser, senza lampi dell'altra; si cambia con un tocco e la scelta resta.
 - **Statistiche** pubbliche: folla sulla bussola, rosa media, le affermazioni che dividono di più e quelle condivise, famiglie, realismo, accessi, lingue, dispositivi, commenti approvati.
-- **Amministrazione**: panoramica, moderazione dei commenti, registro degli accessi, regolazioni (questionario aperto/chiuso, commenti, statistiche pubbliche, ritratti, testi di benvenuto, affermazioni attive), esportazione CSV.
+- **Amministrazione**: panoramica, imbuto anonimo (quanti iniziano, a che punto si fermano, quanti finiscono), moderazione dei commenti, registro degli accessi, regolazioni (questionario aperto/chiuso, commenti, statistiche pubbliche, ritratti, testi di benvenuto, affermazioni attive), esportazione CSV.
 
 **Estetica**: pergamena con grana e macchie, reticolo di meridiani e paralleli, cornici a doppio filetto e cartigli, IM Fell English per titoli e didascalie, EB Garamond per la lettura, numeri romani per le tavole. Tema notturno da «carta di navigazione», rispetto di `prefers-reduced-motion`, pagine leggibili anche su telefono.
 
@@ -84,6 +88,8 @@ Sessanta affermazioni (ventiquattro nel percorso rapido), quattro assi, ventiqua
 | *Statistiche* | *Le affermazioni che dividono* |
 | <img src="docs/img/metodo.webp" alt="La pagina del metodo"> | <img src="docs/img/verdetto-notte.webp" alt="Il verdetto nel tema notturno"> |
 | *Il metodo* | *Tema notturno* |
+| <img src="docs/img/verdetto-dati.webp" alt="Il riquadro I tuoi dati, con il pulsante per cancellare il verdetto"> | <img src="docs/img/fuori-carta.webp" alt="La pagina 404: Qui la carta finisce"> |
+| *I tuoi dati* | *Fuori dalla carta: la pagina 404* |
 
 <p align="center">
   <img src="docs/img/mobile-questionario.webp" alt="Questionario su telefono" width="260">
@@ -107,7 +113,8 @@ Sessanta affermazioni (ventiquattro nel percorso rapido), quattro assi, ventiqua
 - **60 affermazioni** su 16 temi; ognuna ha un peso da −2 a +2 su uno o più assi (`src/lib/compass/questions.ts`). Il percorso rapido ne usa **24**, scelte per coprire i quattro assi.
 - Copertura per asse (affermazioni che lo toccano · somma dei pesi positivi / negativi): Economia 22 · +18/−19, Autorità 22 · +18/−16, Cultura 25 · +18/−19, Sovranità 19 · +16/−14. Molte affermazioni sono formulate al contrario, così che annuire sempre non sposti tutto dalla stessa parte.
 - Una risposta vale da −2 a +2 e si moltiplica per i pesi; su ogni asse la somma è divisa per il massimo possibile e portata fra **−100 e +100**. «Incerto» vale zero.
-- **Intensità**: quanto sono nette le risposte. **Coerenza**: per ogni asse, quanto le affermazioni che lo riguardano tirano nella stessa direzione. **Confidenza**: le combina con la quota di «incerto» e con la lunghezza del percorso. Sotto certe soglie il verdetto è segnato come lettura cauta.
+- **Intensità**: quanto sono nette le risposte. **Coerenza**: quanto spesso, su ogni asse, due risposte tirano nella stessa direzione, tolto quello che succederebbe per caso (0 = come rispondere a caso o segnare sempre la stessa casella, 100 = sempre nello stesso verso). **Confidenza**: le combina con la quota di «incerto» e con la lunghezza del percorso.
+- **Lettura cauta**: scatta con più del 40% di «incerto», intensità sotto 28 o coerenza sotto 12 (`CAUTION` in `bank.ts`). In simulazione segnala circa il 75% di chi risponde a caso nel percorso rapido e il 94% nel completo.
 - **Famiglia**: la più vicina per distanza euclidea nei quattro assi; l'affinità è una trasformazione lineare della distanza.
 - **Tensioni**, **carta dei temi**, **percentili** e **minoranze** sono funzioni pure in `src/lib/compass/reading.ts`; le minoranze confrontano la direzione della risposta con gli ultimi 3000 partecipanti, quando sono almeno venti.
 
@@ -155,6 +162,8 @@ Con dati persistenti anche in sviluppo: `PGLITE_DATA_DIR=./data npm run dev`. In
 
 ```bash
 npm run typecheck
+npm test                                                                        # modello, limiti, lingua, database
+npm run build && CHROME=/usr/bin/chromium npm run test:browser                  # percorsi completi e accessibilità
 npm run build && PGLITE_DATA_DIR=./data ADMIN_CODE=un-codice-lungo npm start   # prova della build
 CHROME=/usr/bin/chromium npm run screenshots                                    # rigenera le immagini
 ```
@@ -169,12 +178,19 @@ CHROME=/usr/bin/chromium npm run screenshots                                    
 | `PGLITE_BACKUP_DIR`, `PGLITE_BACKUP_KEEP` | esecuzione | Copie giornaliere del database incorporato (vedi sotto); default 7. |
 | `PORT`, `HOST` | esecuzione | Ascolto del server Node (default `3000`). |
 | `BASE_PATH` | **build** | Sottocartella in cui vive il sito, per esempio `/meridiano/`. Default `/`. |
+| `SITE_URL` | **build** | Indirizzo pubblico, per esempio `https://esempio.org`: serve alle anteprime dei link sui social, che vogliono indirizzi completi. |
+
+### Prove
+
+- `npm test` (Vitest): punteggio e lettura cauta, limiti per indirizzo, scelta della lingua, cancellazione, imbuto e aggiornamento di un archivio 3.0.
+- `npm run test:browser` (Playwright e axe-core): avvia la build su una porta libera con un database in memoria e percorre pagine, questionario, verdetto, cancellazione, lingua, 404 e amministrazione, su desktop e su telefono. Per una sottocartella si passa lo stesso `BASE_PATH` della build.
+- GitHub Actions ripete tutto a ogni push su `main` e a ogni pull request.
 
 ## Pubblicazione
 
 La build (`npm run build`) produce un normale server Node in `.output/server/index.mjs`. Le migrazioni SQL si applicano da sole all'avvio, su Postgres come su PGlite.
 
-**In una sottocartella** (`https://esempio.org/meridiano/`): costruisci con `BASE_PATH=/meridiano/ npm run build` e fai in modo che il proxy **conservi** il prefisso. Con Apache:
+**In una sottocartella** (`https://esempio.org/meridiano/`): costruisci con `BASE_PATH=/meridiano/ npm run build` e fai in modo che il proxy **conservi** il prefisso. Il limite agli abusi usa l'ultima voce di `X-Forwarded-For`, quella aggiunta dal proxy (Apache lo fa da solo, in nginx serve `proxy_add_x_forwarded_for`). Con Apache:
 
 ```apache
 <Location /meridiano/>
@@ -229,14 +245,18 @@ src/lib/compass/
   families.ts            l'atlante: 24 famiglie
   bank.ts                assi, punteggio, confidenza, classifica, contributi
   reading.ts             lettura, tensioni, carta dei temi, percentili, minoranze
+  records.ts, funnel.ts  cancellazione, imbuto anonimo, celle CSV
+  pick-lang.ts           scelta della lingua (cookie, browser, predefinita)
   fns.ts                 funzioni server (TanStack Start): invio, verdetto, statistiche, admin
   i18n.ts, lang.tsx      testi IT/EN e lingua scelta
 src/lib/db.ts            Postgres (pg) oppure PGlite su disco, migrazioni, copie giornaliere
+src/lib/limits.ts        limiti per indirizzo, in memoria
+test/                    prove automatiche
 src/components/          rosa dei venti, bussola-carta, globo, ornamenti, scale, grafici
 src/routes/              /  /quiz  /result  /p/$token  /atlante  /metodo  /stats  /admin
 src/fonts/               IM Fell English (+ SC) ed EB Garamond, serviti in locale
 deploy/                  esempi systemd e nginx; balthasar/ e pubblica.sh per l'istanza di riferimento
-scripts/                 asset di PGlite per la build, pianificazione delle migrazioni, schermate
+scripts/                 asset di PGlite per la build, migrazioni, schermate, prova nel browser
 ```
 
 Stack: [TanStack Start](https://tanstack.com/start) (React 19, SSR, funzioni server) · Tailwind CSS 4 · Nitro (server Node) · Postgres con `pg` oppure [PGlite](https://pglite.dev) · Recharts per i grafici delle statistiche · tutto il resto (rosa, carta, globo, ornamenti) è SVG scritto a mano.
@@ -244,15 +264,24 @@ Stack: [TanStack Start](https://tanstack.com/start) (React 19, SSR, funzioni ser
 ## Riservatezza
 
 - Nessun account, nessun nome, nessuna email. Nessuna richiesta a servizi esterni: font e immagini sono serviti dal sito stesso.
-- Il browser conserva un identificativo casuale per mostrarti i tuoi verdetti e limitare gli invii ripetuti (al massimo otto al giorno).
-- Le risposte sono salvate in forma anonima per le statistiche; il link di condivisione mostra solo assi, famiglia e bussola.
-- I commenti rifiutano gli indirizzi email e possono essere moderati prima della pubblicazione.
+- Le risposte sono salvate sul server insieme a un identificativo casuale creato dal browser: serve a mostrarti i tuoi verdetti e a limitare gli invii ripetuti (otto al giorno).
+- Dalla pagina del verdetto si cancella un verdetto o tutti quelli del browser, con giudizio, commento e link. Le copie di sicurezza già fatte spariscono con la loro scadenza.
+- Le visite si contano con un codice diverso, che cambia ogni giorno e non si può collegare alle risposte. I crawler dichiarati non si contano.
+- L'imbuto del questionario conserva solo totali del giorno, senza identificativi.
+- L'indirizzo di rete serve a frenare gli abusi (invii, giudizi, codici admin sbagliati): resta in memoria, in forma di impronta con un sale che muore con il processo, e l'applicazione non lo salva. Il server web davanti può avere i propri registri.
+- Il link di condivisione mostra solo assi, famiglia e bussola.
+- I commenti rifiutano gli indirizzi email e, per impostazione predefinita, aspettano l'approvazione.
 
 ## Storia del progetto
 
 1. **Prototipo** generato con Grok App Builder: venti domande, quattro assi, sedici famiglie, legato alla piattaforma (anteprima, PWA, Vercel).
 2. **2.0**: ripulito e reso autonomo: server Node, Postgres o PGlite su disco, migrazioni all'avvio, codice admin da ambiente, trenta affermazioni, risposte salvate, condivisione, storico, CSV.
-3. **3.0** (questa versione): estetica da cartografia antica, sessanta affermazioni su sedici temi con percorso rapido, atlante di ventiquattro famiglie con critiche e altre figure, lettura del verdetto (racconto, tensioni, temi, percentili, minoranze), pagine Atlante e Metodo, statistiche sulle affermazioni che dividono, sottocartella configurabile e copie giornaliere del database.
+3. **3.0**: estetica da cartografia antica, sessanta affermazioni su sedici temi con percorso rapido, atlante di ventiquattro famiglie con critiche e altre figure, lettura del verdetto (racconto, tensioni, temi, percentili, minoranze), pagine Atlante e Metodo, statistiche sulle affermazioni che dividono, sottocartella configurabile e copie giornaliere del database.
+4. **3.1** (questa versione), affidabilità: coerenza corretta per il caso e lettura cauta che riconosce le risposte a caso; cancellazione dei propri dati e visite scollegate dalle risposte; limiti per indirizzo e commenti approvati prima; imbuto anonimo; lingua decisa dal server, pagina 404, anteprime dei link; verdetto e questionario che stanno nello schermo del telefono; accessibilità; prove automatiche.
+
+### Aggiornare dalla 3.0
+
+La migrazione `0005` si applica da sola all'avvio. Sostituisce in modo irreversibile gli identificativi delle visite già registrate (i conteggi restano) e **attiva l'approvazione dei commenti**, che si può togliere dalle Regolazioni. La coerenza e la confidenza dei verdetti già salvati restano quelle della vecchia formula.
 
 ## Licenza e crediti
 
@@ -272,7 +301,9 @@ Meridiano è uno strumento di orientamento, non una diagnosi e non un giudizio m
 - An **atlas of 24 democratic political families**, each with a reference figure, other names in the same tradition, key words and the objection its critics raise most often.
 - The **verdict**: a political wind rose, a narrative reading, confidence/intensity/coherence dials, axis scales and a two-plane compass chart, a comparison with other participants, inner tensions, a map of topics, the answers that moved you most and those where you are in the minority, nearest families and a portrait. Shareable link (axes and family only, never answers).
 - **Atlas**, **Method** (with the full table of weights) and public **Statistics** pages; an **admin** panel with moderation, access log, settings and CSV export.
-- Anonymous, no accounts, no third-party requests; Italian and English; light and night themes; works on phones.
+- **Your data**: erase one verdict or all of them from the verdict page. Visits use a separate, daily-changing code that cannot be matched to the answers; the funnel in the admin panel keeps daily totals only.
+- **Cautious reading**: coherence is corrected for chance, so random clicking or ticking one box throughout is flagged.
+- Anonymous, no accounts, no third-party requests; Italian and English, chosen from the browser; light and night themes; works on phones.
 
 **Run it**
 
@@ -281,6 +312,8 @@ npm install && npm run dev                               # http://localhost:8080
 BASE_PATH=/ npm run build && ADMIN_CODE=change-me PGLITE_DATA_DIR=./data npm start
 ```
 
-Use Postgres with `DATABASE_URL`, or the embedded PGlite with `PGLITE_DATA_DIR` (plus `PGLITE_BACKUP_DIR` for daily consistent dumps). Build with `BASE_PATH=/meridiano/` to serve it from a subfolder behind a reverse proxy that keeps the prefix. Docker: `docker compose up -d --build` (app + Postgres).
+Use Postgres with `DATABASE_URL`, or the embedded PGlite with `PGLITE_DATA_DIR` (plus `PGLITE_BACKUP_DIR` for daily consistent dumps). Set `SITE_URL=https://example.org` at build time for link previews. Build with `BASE_PATH=/meridiano/` to serve it from a subfolder behind a reverse proxy that keeps the prefix. Docker: `docker compose up -d --build` (app + Postgres).
+
+Tests: `npm test` (unit) and, after a build, `npm run test:browser` (Playwright and axe-core).
 
 Statements live in `src/lib/compass/questions.ts`, families in `src/lib/compass/families.ts`, UI strings in `src/lib/compass/i18n.ts` (Italian and English).

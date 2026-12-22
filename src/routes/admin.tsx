@@ -9,8 +9,10 @@ import {
   moderateComment,
   updateSettings,
 } from "@/lib/compass/fns";
+import { STEPS } from "@/lib/compass/funnel";
 import { copy, errText } from "@/lib/compass/i18n";
 import { useLang } from "@/lib/compass/lang";
+import { pageMeta } from "@/lib/site";
 import { Shell } from "@/components/shell";
 
 const CODE_KEY = "meridiano-admin";
@@ -20,6 +22,13 @@ type Tab = "overview" | "mod" | "access" | "settings";
 
 export const Route = createFileRoute("/admin")({
   loader: () => getHomeData(),
+  head: ({ match }) => ({
+    meta: pageMeta({
+      title: `Meridiano · ${copy(match.context.lang).navAdmin}`,
+      path: "admin",
+      hidden: true,
+    }),
+  }),
   component: AdminPage,
 });
 
@@ -105,7 +114,11 @@ function AdminPage() {
               {t.adminHint}: <span className="font-medium text-ink">{boot.settings.hintCode}</span>
             </p>
           ) : null}
-          {error ? <p className="mt-3 text-sm text-accent-2">{error}</p> : null}
+          {error ? (
+            <p className="mt-3 text-sm text-accent-2" role="alert">
+              {error}
+            </p>
+          ) : null}
           <button type="submit" className="btn btn-primary mt-4" disabled={busy || code.length < 4}>
             {t.adminEnter}
           </button>
@@ -113,29 +126,31 @@ function AdminPage() {
       ) : (
         <>
           <div className="mt-6 flex flex-wrap items-center gap-2">
-            {(
-              [
-                ["overview", t.tabOverview],
-                ["mod", t.tabMod],
-                ["access", t.tabAccess],
-                ["settings", t.tabSettings],
-              ] as const
-            ).map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                role="tab"
-                aria-selected={tab === id}
-                onClick={() => setTab(id)}
-                className={`sc min-h-11 border-b-2 px-4 transition-colors ${
-                  tab === id
-                    ? "border-accent-2 text-ink"
-                    : "border-transparent text-muted hover:text-ink"
-                }`}
-              >
-                {label}
-              </button>
-            ))}
+            <div role="tablist" className="flex flex-wrap items-center gap-2">
+              {(
+                [
+                  ["overview", t.tabOverview],
+                  ["mod", t.tabMod],
+                  ["access", t.tabAccess],
+                  ["settings", t.tabSettings],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === id}
+                  onClick={() => setTab(id)}
+                  className={`sc min-h-11 border-b-2 px-4 transition-colors ${
+                    tab === id
+                      ? "border-accent-2 text-ink"
+                      : "border-transparent text-muted hover:text-ink"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
             <button
               type="button"
               className="btn btn-ghost ml-auto"
@@ -187,8 +202,9 @@ function Overview({ data, lang }: { data: AdminData; lang: "it" | "en" }) {
         <Cell label={t.totalVisits} value={String(data.totalVisits)} />
         <Cell label={t.kpiTotal} value={String(data.stats.total)} />
       </dl>
+      <Funnel data={data} lang={lang} />
       <h2 className="mt-8 font-display text-2xl">{t.recentResults}</h2>
-      <div className="mt-3 overflow-x-auto">
+      <div className="mt-3 overflow-x-auto" role="region" aria-label={t.recentResults} tabIndex={0}>
         <table className="w-full min-w-[40rem] text-left text-sm">
           <thead className="text-muted">
             <tr>
@@ -217,6 +233,51 @@ function Overview({ data, lang }: { data: AdminData; lang: "it" | "en" }) {
         </table>
       </div>
     </div>
+  );
+}
+
+/** How far the questionnaires got, per route, against those who gave a first answer. */
+function Funnel({ data, lang }: { data: AdminData; lang: "it" | "en" }) {
+  const t = copy(lang);
+  const rows = data.funnel.filter((row) => STEPS.some((step) => row.steps[step] > 0));
+  return (
+    <section className="mt-8">
+      <h2 className="font-display text-2xl">{t.funnelTitle}</h2>
+      <p className="mt-1 text-sm text-muted">{t.funnelHelp}</p>
+      {rows.length === 0 ? <p className="mt-3 text-sm text-muted">{t.funnelEmpty}</p> : null}
+      <div className="mt-4 grid gap-6 sm:grid-cols-2">
+        {rows.map((row) => {
+          const top = Math.max(...STEPS.map((step) => row.steps[step]));
+          return (
+            <div key={row.mode} className="panel">
+              <h3 className="sc text-lg">{row.mode === "rapido" ? t.modeQuick : t.modeFull}</h3>
+              <ol className="mt-3 flex flex-col gap-2 text-sm">
+                {STEPS.map((step) => {
+                  const n = row.steps[step];
+                  const share = Math.round((n / top) * 100);
+                  return (
+                    <li key={step} className="grid grid-cols-[7rem_1fr_5rem] items-center gap-3">
+                      <span>
+                        {step === 0 ? t.funnelStart : step === 100 ? t.funnelEnd : `${step}%`}
+                      </span>
+                      <span className="h-2.5 border border-ink/50">
+                        <span
+                          className="block h-full bg-accent"
+                          style={{ width: `${share}%`, opacity: step === 100 ? 1 : 0.7 }}
+                        />
+                      </span>
+                      <span className="text-right tabular-nums text-muted">
+                        {n} · {share}%
+                      </span>
+                    </li>
+                  );
+                })}
+              </ol>
+            </div>
+          );
+        })}
+      </div>
+    </section>
   );
 }
 
@@ -283,7 +344,7 @@ function Moderation({
 function Access({ data, lang }: { data: AdminData; lang: "it" | "en" }) {
   const t = copy(lang);
   return (
-    <div className="mt-6 overflow-x-auto">
+    <div className="mt-6 overflow-x-auto" role="region" aria-label={t.tabAccess} tabIndex={0}>
       <table className="w-full min-w-[36rem] text-left text-sm">
         <thead className="text-muted">
           <tr>

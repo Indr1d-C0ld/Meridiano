@@ -1,7 +1,8 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
 import { AxisBars } from "@/components/axis-bars";
 import { CompassPlane } from "@/components/compass-plane";
+import { SharedMissing } from "@/components/fallbacks";
 import { Corners } from "@/components/ornaments";
 import { Pending, Shell } from "@/components/shell";
 import { WindRose } from "@/components/wind-rose";
@@ -17,19 +18,25 @@ import {
 import { getSharedPortrait } from "@/lib/compass/fns";
 import { copy } from "@/lib/compass/i18n";
 import { useLang } from "@/lib/compass/lang";
+import { pageMeta } from "@/lib/site";
 
 export const Route = createFileRoute("/p/$token")({
-  loader: ({ params }) => getSharedPortrait({ data: { token: params.token } }),
-  head: ({ loaderData }) => {
-    const p = loaderData?.ok ? profileById(loaderData.portrait.profileId) : null;
+  loader: async ({ params }) => {
+    const res = await getSharedPortrait({ data: { token: params.token } });
+    if (!res.ok) throw notFound();
+    return res;
+  },
+  notFoundComponent: SharedMissing,
+  head: ({ loaderData, match, params }) => {
+    const { lang } = match.context;
+    const p = loaderData ? profileById(loaderData.portrait.profileId) : null;
     return {
-      meta: p
-        ? [
-            { title: `Meridiano · ${p.name.it}` },
-            { property: "og:title", content: `Meridiano · ${p.name.it}` },
-            { property: "og:description", content: p.blurb.it },
-          ]
-        : [],
+      meta: pageMeta({
+        title: `Meridiano · ${p ? p.name[lang] : copy(lang).sharedKicker}`,
+        description: p?.blurb[lang],
+        path: `p/${params.token}`,
+        hidden: true,
+      }),
     };
   },
   pendingComponent: () => (
@@ -44,17 +51,6 @@ function SharedPage() {
   const data = Route.useLoaderData();
   const { lang } = useLang();
   const t = copy(lang);
-
-  if (!data.ok) {
-    return (
-      <Shell>
-        <h1 className="font-display text-5xl">{t.sharedMissing}</h1>
-        <Link to="/quiz" className="btn btn-primary mt-8">
-          {t.start}
-        </Link>
-      </Shell>
-    );
-  }
 
   const row = data.portrait;
   const profile = profileById(row.profileId);

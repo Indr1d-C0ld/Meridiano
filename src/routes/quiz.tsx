@@ -2,9 +2,11 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight, Compass, Map as MapIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CHOICES, routeQuestions, type Mode } from "@/lib/compass/bank";
-import { getHomeData, submitAssessment } from "@/lib/compass/fns";
+import { getHomeData, recordStep, submitAssessment } from "@/lib/compass/fns";
+import { resetSteps, takeNewSteps } from "@/lib/compass/funnel";
 import { copy, errText } from "@/lib/compass/i18n";
 import { useLang, visitorKey } from "@/lib/compass/lang";
+import { pageMeta } from "@/lib/site";
 import { TOPICS } from "@/lib/compass/questions";
 import { Corners, roman } from "@/components/ornaments";
 import { Pending, Shell } from "@/components/shell";
@@ -23,6 +25,12 @@ export const Route = createFileRoute("/quiz")({
       <Pending />
     </Shell>
   ),
+  head: ({ match }) => ({
+    meta: pageMeta({
+      title: `Meridiano · ${copy(match.context.lang).navQuiz}`,
+      path: "quiz",
+    }),
+  }),
   component: QuizPage,
 });
 
@@ -194,13 +202,27 @@ function Questionnaire({
       if (!question) return;
       setAnswers((prev) => ({ ...prev, [question.id]: value }));
       setError("");
+      const reachedNow = answers[question.id] == null ? done + 1 : done;
+      const steps = navigator.webdriver ? [] : takeNewSteps(mode, reachedNow, questions.length);
+      // Only a counter: if it fails, the questionnaire goes on.
+      if (steps.length) void recordStep({ data: { mode, steps } }).catch(() => undefined);
       if (timer.current) window.clearTimeout(timer.current);
       if (auto && safeIndex < questions.length - 1) {
         timer.current = window.setTimeout(() => setIndex(safeIndex + 1), 340);
       }
     },
-    [question, auto, safeIndex, questions.length],
+    [question, auto, safeIndex, questions.length, answers, done, mode],
   );
+
+  // Each statement replaces the previous one: move focus there, so screen readers
+  // announce it and Tab leads to its scale.
+  const heading = useRef<HTMLHeadingElement>(null);
+  const shown = useRef(safeIndex);
+  useEffect(() => {
+    if (shown.current === safeIndex) return;
+    shown.current = safeIndex;
+    heading.current?.focus({ preventScroll: true });
+  }, [safeIndex]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -229,6 +251,8 @@ function Questionnaire({
   const selected = answers[question.id];
   const last = safeIndex === questions.length - 1;
   const allDone = done === questions.length;
+  // Sixty waypoints must fit a phone: smaller marks there.
+  const mark = questions.length > 30 ? "size-[4px] sm:size-[7px]" : "size-[7px]";
 
   const submit = async () => {
     setBusy(true);
@@ -244,13 +268,14 @@ function Questionnaire({
     const device = window.matchMedia("(max-width: 767px)").matches ? "mobile" : "desktop";
     const res = await submitAssessment({
       data: { answers: payload, lang, visitorKey: visitorKey(), device, mode },
-    });
+    }).catch(() => ({ ok: false as const, error: "network" }));
     setBusy(false);
     if (!res.ok) {
       setError(errText(res.error, lang));
       return;
     }
     sessionStorage.removeItem(DRAFT);
+    resetSteps();
     await navigate({ to: "/result", search: { id: res.id } });
   };
 
@@ -290,7 +315,7 @@ function Questionnaire({
       </div>
 
       {/* the route: one waypoint per statement, each jumps to it */}
-      <div className="relative mt-5" aria-label={t.jumpTo}>
+      <div className="relative mt-5" role="group" aria-label={t.jumpTo}>
         <span className="absolute inset-x-0 top-1/2 border-t border-dashed border-line" />
         <div className="relative flex items-center justify-between">
           {questions.map((q, i) => {
@@ -301,16 +326,17 @@ function Questionnaire({
                 key={q.id}
                 type="button"
                 aria-label={`${t.jumpTo} ${i + 1}`}
+                aria-current={here ? "step" : undefined}
                 onClick={() => setIndex(i)}
-                className="group flex h-7 flex-1 items-center justify-center"
+                className="group flex h-7 min-w-0 flex-1 items-center justify-center"
               >
                 <span
                   className={`block rotate-45 border transition-all ${
                     here
-                      ? "size-3 border-accent-2 bg-accent-2"
+                      ? "size-3 shrink-0 border-accent-2 bg-accent-2"
                       : answered
-                        ? "size-[7px] border-ink bg-ink group-hover:scale-150"
-                        : "size-[7px] border-line bg-paper group-hover:border-ink"
+                        ? `${mark} border-ink bg-ink group-hover:scale-150`
+                        : `${mark} border-line bg-paper group-hover:border-ink`
                   }`}
                 />
               </button>
@@ -326,12 +352,17 @@ function Questionnaire({
         <p className="sc mt-10 text-[1.02rem] text-accent-2">
           {t.topic}: {TOPICS[question.topic][lang]}
         </p>
-        <h1 className="mt-3 min-h-[7.5rem] max-w-3xl font-display text-[2.05rem] leading-[1.18] sm:text-[2.75rem]">
+        <h1
+          id="affermazione"
+          ref={heading}
+          tabIndex={-1}
+          className="mt-3 min-h-[7.5rem] max-w-3xl font-display outline-none text-[2.05rem] leading-[1.18] sm:text-[2.75rem]"
+        >
           {lang === "en" ? question.en : question.it}
         </h1>
 
         {/* desktop: a visual five-point scale */}
-        <div className="mt-10 hidden sm:block" role="radiogroup">
+        <div className="mt-10 hidden sm:block" role="radiogroup" aria-labelledby="affermazione">
           <div className="relative flex items-center justify-between px-2">
             <span className="absolute left-12 right-12 top-1/2 h-px bg-ink/40" />
             {CHOICES.map((choice, i) => {
@@ -379,7 +410,7 @@ function Questionnaire({
                 key={choice.value}
                 className={`w-24 text-center leading-tight ${selected === choice.value ? "text-ink" : "text-muted"}`}
               >
-                <span className="sc block text-sm opacity-60">{roman(i + 1)}</span>
+                <span className="sc block text-sm">{roman(i + 1)}</span>
                 {choice[lang]}
               </span>
             ))}
@@ -387,7 +418,11 @@ function Questionnaire({
         </div>
 
         {/* mobile: big stacked buttons */}
-        <div className="mt-8 grid gap-2.5 sm:hidden" role="radiogroup">
+        <div
+          className="mt-8 grid gap-2.5 sm:hidden"
+          role="radiogroup"
+          aria-labelledby="affermazione"
+        >
           {CHOICES.map((choice) => {
             const on = selected === choice.value;
             return (
@@ -408,7 +443,11 @@ function Questionnaire({
         </div>
       </div>
 
-      {error ? <p className="mt-4 text-accent-2">{error}</p> : null}
+      {error ? (
+        <p className="mt-4 text-accent-2" role="alert">
+          {error}
+        </p>
+      ) : null}
 
       <div className="mt-10 flex flex-wrap items-center gap-3">
         <button
@@ -444,6 +483,14 @@ function Questionnaire({
         ) : null}
         <span className="ml-auto hidden text-sm text-muted md:inline">{t.keysHint}</span>
       </div>
+      {allDone ? (
+        <p className="mt-4 max-w-2xl text-base text-muted">
+          {t.privacyNote}{" "}
+          <Link to="/metodo" hash="m-6" className="link">
+            {t.privacyMore}
+          </Link>
+        </p>
+      ) : null}
     </Shell>
   );
 }

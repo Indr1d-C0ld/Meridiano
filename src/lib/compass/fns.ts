@@ -1,5 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
+import { getRequestHeader, getRequestIP } from "@tanstack/react-start/server";
 import { getSql, type Sql } from "@/lib/db";
+import { allow, clientAddress, isBlocked, isBot, noteFailure } from "@/lib/limits";
 import {
   QUESTIONS,
   routeQuestions,
@@ -8,7 +10,9 @@ import {
   type Mode,
   type ScoreResult,
 } from "@/lib/compass/bank";
+import { isClientStep, type FunnelRow } from "@/lib/compass/funnel";
 import type { Distribution } from "@/lib/compass/reading";
+import { countStep, csvCell, eraseVerdict, eraseVisitor, readFunnel } from "@/lib/compass/records";
 
 const HINT = "MERIDIAN";
 
@@ -74,6 +78,10 @@ export type PublicStats = {
   modes: { mode: string; n: number }[];
   dist: Distribution;
 };
+
+function address() {
+  return clientAddress(getRequestIP(), getRequestHeader("x-forwarded-for"));
+}
 
 function cleanMode(value: unknown): Mode {
   return value === "rapido" ? "rapido" : "completo";
@@ -353,6 +361,14 @@ export const getHomeData = createServerFn({ method: "GET" }).handler(async () =>
   return { settings, stats };
 });
 
+/** Site-wide default, for browsers that ask for neither Italian nor English. */
+export const readDefaultLang = createServerFn({ method: "GET" }).handler(
+  async (): Promise<Lang> => {
+    const sql = await getSql();
+    return toPublic(await readSettings(sql)).defaultLang;
+  },
+);
+
 export const recordVisit = createServerFn({ method: "POST" })
   .validator((data: { visitorKey: string; path: string; lang: string; device: string }) => data)
   .handler(async ({ data }) => {
@@ -361,6 +377,7 @@ export const recordVisit = createServerFn({ method: "POST" })
     const device = data.device === "mobile" || data.device === "desktop" ? data.device : null;
     const path = typeof data.path === "string" ? data.path.slice(0, 64) : "";
     if (!visitor || !lang || !device || !/^\/[a-z0-9/-]*$/.test(path)) return { ok: false };
+    if (isBot(getRequestHeader("user-agent")) || !allow("visit", address())) return { ok: false };
     const sql = await getSql();
     await sql`
       insert into visits (visitor_key, path, lang, device)
@@ -394,6 +411,7 @@ export const submitAssessment = createServerFn({ method: "POST" })
       where visitor_key = ${visitor}
         and created_at > now() - interval '1 day'
     `;
+    // The first limit is a courtesy (the browser picks its own key), the second is not.
     if (num(recent[0]?.n) >= 8) return { ok: false as const, error: "rate" };
 
     const mode = cleanMode(data.mode);
@@ -413,6 +431,7 @@ export const submitAssessment = createServerFn({ method: "POST" })
       const message = error instanceof Error ? error.message : "bad-answer";
       return { ok: false as const, error: message };
     }
+    if (!allow("submit", address())) return { ok: false as const, error: "rate" };
     const token = await newShareToken();
     const inserted = await sql<{ id: number }>`
       insert into assessments (
@@ -425,12 +444,42 @@ export const submitAssessment = createServerFn({ method: "POST" })
       )
       returning id
     `;
+    // A statistic must never cost someone their verdict.
+    await countStep(sql, mode, 100).catch((err) => console.error("[funnel]", err));
     return {
       ok: true as const,
       id: num(inserted[0]?.id),
       result,
       showFigures: settings.showFigures,
     };
+  });
+
+/** Anonymous progress: adds one to a daily total, stores nothing about who. */
+export const recordStep = createServerFn({ method: "POST" })
+  .validator((data: { mode: string; steps: number[] }) => data)
+  .handler(async ({ data }) => {
+    const mode = data.mode === "rapido" || data.mode === "completo" ? data.mode : null;
+    const steps = Array.isArray(data.steps) ? [...new Set(data.steps)].filter(isClientStep) : [];
+    if (!mode || steps.length === 0) return { ok: false };
+    if (isBot(getRequestHeader("user-agent")) || !allow("funnel", address())) return { ok: false };
+    const sql = await getSql();
+    for (const step of steps) await countStep(sql, mode, step);
+    return { ok: true };
+  });
+
+/** Erase one verdict (`id`) or, without it, every verdict of this browser. */
+export const eraseData = createServerFn({ method: "POST" })
+  .validator((data: { visitorKey: string; id?: number }) => data)
+  .handler(async ({ data }) => {
+    const visitor = cleanVisitor(data.visitorKey);
+    if (!visitor) return { ok: false as const, error: "own" };
+    if (!allow("erase", address())) return { ok: false as const, error: "slow" };
+    const sql = await getSql();
+    if (data.id === undefined) {
+      return { ok: true as const, erased: await eraseVisitor(sql, visitor) };
+    }
+    const erased = await eraseVerdict(sql, num(data.id), visitor);
+    return erased > 0 ? { ok: true as const, erased } : { ok: false as const, error: "own" };
   });
 
 export const getAssessment = createServerFn({ method: "POST" })
@@ -534,6 +583,7 @@ export const submitFeedback = createServerFn({ method: "POST" })
     let comment = typeof data.comment === "string" ? data.comment.replace(/\s+/g, " ").trim() : "";
     if (comment.length > 280) comment = comment.slice(0, 280);
     if (comment.includes("@")) return { ok: false as const, error: "personal" };
+    if (!allow("feedback", address())) return { ok: false as const, error: "slow" };
     const sql = await getSql();
     const settings = normalizeSettings(await readSettings(sql));
     const existing = await sql<{ rating: number | null }>`
@@ -554,22 +604,30 @@ export const submitFeedback = createServerFn({ method: "POST" })
     return { ok: true as const, status };
   });
 
-async function requireAdmin(sql: Sql, code: string) {
+type Gate = { ok: true; row: SettingsRow } | { ok: false; error: "forbidden" | "locked" };
+
+async function requireAdmin(sql: Sql, code: string): Promise<Gate> {
+  const from = address();
+  // Checked before the code, so a locked-out caller cannot keep probing.
+  if (isBlocked("admin", from)) return { ok: false, error: "locked" };
   const row = normalizeSettings(await readSettings(sql));
   const fromEnv = envAdminCode();
   // Secure by default: in production the seeded code never opens the panel.
-  if (!fromEnv && !row.code_changed && !import.meta.env.DEV) return null;
+  if (!fromEnv && !row.code_changed && !import.meta.env.DEV)
+    return { ok: false, error: "forbidden" };
   const stored = fromEnv ? await hashCode(fromEnv) : row.admin_code_hash;
-  const ok = await codesMatch(stored, code ?? "");
-  return ok ? row : null;
+  if (await codesMatch(stored, code ?? "")) return { ok: true, row };
+  noteFailure("admin", from);
+  return { ok: false, error: "forbidden" };
 }
 
 export const getAdminData = createServerFn({ method: "POST" })
   .validator((data: { code: string }) => data)
   .handler(async ({ data }) => {
     const sql = await getSql();
-    const row = await requireAdmin(sql, data.code);
-    if (!row) return { ok: false as const, error: "forbidden" };
+    const gate = await requireAdmin(sql, data.code);
+    if (!gate.ok) return { ok: false as const, error: gate.error };
+    const row = gate.row;
     const stats = await readStats(sql);
     const today = await sql<{ visits: number; people: number }>`
       select count(*)::int as visits, count(distinct visitor_key)::int as people
@@ -629,8 +687,10 @@ export const getAdminData = createServerFn({ method: "POST" })
       limit 100
     `;
     const pub = toPublic(row);
+    const funnel: FunnelRow[] = await readFunnel(sql);
     return {
       ok: true as const,
+      funnel,
       settings: pub,
       stats,
       todayVisits: num(today[0]?.visits),
@@ -687,8 +747,9 @@ export const updateSettings = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     const sql = await getSql();
-    const row = await requireAdmin(sql, data.code);
-    if (!row) return { ok: false as const, error: "forbidden" };
+    const gate = await requireAdmin(sql, data.code);
+    if (!gate.ok) return { ok: false as const, error: gate.error };
+    const row = gate.row;
     const welcomeIt = String(data.welcomeIt ?? "")
       .replace(/[<>]/g, "")
       .trim();
@@ -745,8 +806,8 @@ export const moderateComment = createServerFn({ method: "POST" })
   .validator((data: { code: string; id: number; status: string }) => data)
   .handler(async ({ data }) => {
     const sql = await getSql();
-    const row = await requireAdmin(sql, data.code);
-    if (!row) return { ok: false as const, error: "forbidden" };
+    const gate = await requireAdmin(sql, data.code);
+    if (!gate.ok) return { ok: false as const, error: gate.error };
     const status = data.status === "visible" || data.status === "hidden" ? data.status : null;
     const id = num(data.id);
     if (!status || id <= 0) return { ok: false as const, error: "bad-answer" };
@@ -805,17 +866,12 @@ export const getSharedPortrait = createServerFn({ method: "GET" })
     };
   });
 
-function csvCell(value: unknown) {
-  const text = value == null ? "" : String(value);
-  return /[",\n;]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
-}
-
 export const exportAssessments = createServerFn({ method: "POST" })
   .validator((data: { code: string }) => data)
   .handler(async ({ data }) => {
     const sql = await getSql();
-    const row = await requireAdmin(sql, data.code);
-    if (!row) return { ok: false as const, error: "forbidden" };
+    const gate = await requireAdmin(sql, data.code);
+    if (!gate.ok) return { ok: false as const, error: gate.error };
     const rows = await sql<Record<string, unknown>>`
       select id,
              to_char(created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as created_at,

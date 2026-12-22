@@ -357,15 +357,13 @@ export function CompassPlane({
         {you ? (
           <g transform={`translate(${px(you[hx])} ${py(you[hy])})`}>
             <circle r={30} fill={`url(#glow-${plane})`} />
-            <circle r={12} fill="none" stroke="var(--color-accent-2)" strokeWidth={1.2}>
-              <animate attributeName="r" values="10;18;10" dur="3s" repeatCount="indefinite" />
-              <animate
-                attributeName="opacity"
-                values="0.9;0.15;0.9"
-                dur="3s"
-                repeatCount="indefinite"
-              />
-            </circle>
+            <circle
+              r={12}
+              fill="none"
+              stroke="var(--color-accent-2)"
+              strokeWidth={1.2}
+              className="animate-halo"
+            />
             <path
               d="M0 -13 L3 -3 L13 0 L3 3 L0 13 L-3 3 L-13 0 L-3 -3 Z"
               fill="var(--color-accent-2)"

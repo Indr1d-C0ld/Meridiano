@@ -2,7 +2,8 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import { Moon, Sun } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { copy } from "@/lib/compass/i18n";
-import { useLang, visitorKey } from "@/lib/compass/lang";
+import { readLast } from "@/lib/compass/last";
+import { useLang, visitKey } from "@/lib/compass/lang";
 import { recordVisit } from "@/lib/compass/fns";
 import { REPO_URL, VERSION } from "@/lib/site";
 
@@ -29,11 +30,14 @@ function useTheme() {
   return { dark, toggle };
 }
 
+const KNOWN = new Set(["/", "/quiz", "/result", "/atlante", "/metodo", "/stats", "/admin"]);
+
 /** Strip the router basepath so visit logs read the same in any deployment. */
 function routePath(pathname: string) {
   const base = import.meta.env.BASE_URL.replace(/\/$/, "");
   const path = base && pathname.startsWith(base) ? pathname.slice(base.length) || "/" : pathname;
-  return path.startsWith("/p/") ? "/p" : path;
+  if (path.startsWith("/p/")) return "/p";
+  return KNOWN.has(path) ? path : "/404";
 }
 
 export function Shell({ children, wide = false }: { children: ReactNode; wide?: boolean }) {
@@ -43,16 +47,18 @@ export function Shell({ children, wide = false }: { children: ReactNode; wide?: 
   const { dark, toggle } = useTheme();
 
   useEffect(() => {
+    if (navigator.webdriver) return;
     const mark = `meridiano-ping:${pathname}`;
     if (sessionStorage.getItem(mark)) return;
     sessionStorage.setItem(mark, "1");
-    const stored = localStorage.getItem("meridiano-lang");
-    const visitLang = stored === "en" || stored === "it" ? stored : lang;
     const device = window.matchMedia("(max-width: 767px)").matches ? "mobile" : "desktop";
     void recordVisit({
-      data: { visitorKey: visitorKey(), path: routePath(pathname), lang: visitLang, device },
+      data: { visitorKey: visitKey(), path: routePath(pathname), lang, device },
     });
   }, [pathname, lang]);
+
+  const [last, setLast] = useState<number | null>(null);
+  useEffect(() => setLast(readLast()?.id ?? null), [pathname]);
 
   const width = wide ? "max-w-6xl" : "max-w-5xl";
   const nav: { to: NavTo; label: string }[] = [
@@ -64,6 +70,12 @@ export function Shell({ children, wide = false }: { children: ReactNode; wide?: 
 
   return (
     <div className="flex min-h-screen flex-col">
+      <a
+        href="#contenuto"
+        className="btn btn-primary sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-30"
+      >
+        {t.skipToContent}
+      </a>
       <header className="sticky top-0 z-20 border-b border-line bg-paper/88 backdrop-blur-md">
         <div className={`mx-auto flex ${width} items-center justify-between gap-4 px-5 py-2.5`}>
           <Link to="/" className="group flex min-h-11 items-center gap-3">
@@ -81,13 +93,15 @@ export function Shell({ children, wide = false }: { children: ReactNode; wide?: 
             ))}
           </nav>
           <div className="flex items-center gap-1">
-            <div className="tabs">
+            <div className="tabs" role="group" aria-label="Lingua / Language">
               {(["it", "en"] as const).map((code) => (
                 <button
                   key={code}
                   type="button"
                   className="tab !px-2.5"
-                  aria-selected={lang === code}
+                  lang={code}
+                  aria-label={code === "it" ? "IT, italiano" : "EN, English"}
+                  aria-pressed={lang === code}
                   onClick={() => setLang(code)}
                 >
                   {code.toUpperCase()}
@@ -105,13 +119,21 @@ export function Shell({ children, wide = false }: { children: ReactNode; wide?: 
             </button>
           </div>
         </div>
-        <nav className={`mx-auto flex ${width} gap-0.5 overflow-x-auto px-3 pb-1.5 md:hidden`}>
+        <nav
+          className={`mx-auto flex ${width} justify-between overflow-x-auto px-3 pb-1.5 md:hidden`}
+        >
           {nav.map((item) => (
             <NavItem key={item.to} {...item} current={pathname} />
           ))}
         </nav>
       </header>
-      <main className={`mx-auto w-full ${width} flex-1 px-5 py-10 sm:py-14`}>{children}</main>
+      <main
+        id="contenuto"
+        tabIndex={-1}
+        className={`mx-auto w-full ${width} flex-1 px-5 py-10 outline-none sm:py-14`}
+      >
+        {children}
+      </main>
       <footer className="mt-10">
         <div className={`mx-auto ${width} px-5`}>
           <div className="neatline" />
@@ -127,6 +149,11 @@ export function Shell({ children, wide = false }: { children: ReactNode; wide?: 
             <span className="text-sm">
               {t.license} · v{VERSION}
             </span>
+            {last ? (
+              <Link to="/result" search={{ id: last }} className="link">
+                {t.navLast}
+              </Link>
+            ) : null}
             <Link to="/admin" className="text-sm text-muted hover:text-ink">
               {t.navAdmin}
             </Link>
@@ -164,7 +191,7 @@ function NavItem({ to, label, current }: { to: NavTo; label: string; current: st
   return (
     <Link
       to={to}
-      className={`sc inline-flex min-h-10 shrink-0 items-center border-b-2 px-2 text-[1.02rem] md:px-3 transition-colors ${
+      className={`sc inline-flex min-h-10 shrink-0 items-center border-b-2 px-1 text-[0.92rem] !tracking-normal transition-colors md:px-3 md:text-[1.02rem] md:!tracking-[0.06em] ${
         on ? "border-accent-2 text-ink" : "border-transparent text-muted hover:text-ink"
       }`}
     >

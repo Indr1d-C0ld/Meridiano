@@ -84,6 +84,13 @@ await mkdir(OUT, { recursive: true });
     await p.screenshot({ path: `${OUT}/verdetto-${name}.png` });
   }
 
+  await p.getByRole("heading", { name: /I tuoi dati/ }).scrollIntoViewIfNeeded();
+  await p.waitForTimeout(400);
+  await p.screenshot({ path: `${OUT}/verdetto-dati.png` });
+  await p.goto(`${BASE}fuori-dalla-carta`);
+  await settle(p);
+  await p.screenshot({ path: `${OUT}/fuori-carta.png` });
+
   await p.goto(`${BASE}atlante`);
   await settle(p);
   await p.screenshot({ path: `${OUT}/atlante.png` });

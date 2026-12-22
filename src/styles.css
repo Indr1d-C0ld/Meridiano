@@ -97,6 +97,7 @@
   --animate-ink: ink 1400ms cubic-bezier(0.65, 0, 0.35, 1) both;
   --animate-spin-slow: spin 240s linear infinite;
   --animate-sway: sway 9s ease-in-out infinite;
+  --animate-halo: halo 3s ease-in-out infinite;
   --animate-grow: grow 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
 
   @keyframes rise {
@@ -123,6 +124,17 @@
     }
     to {
       stroke-dashoffset: 0;
+    }
+  }
+  @keyframes halo {
+    0%,
+    100% {
+      transform: scale(0.83);
+      opacity: 0.9;
+    }
+    50% {
+      transform: scale(1.5);
+      opacity: 0.15;
     }
   }
   @keyframes grow {
@@ -440,7 +452,8 @@
     border-left: 1px solid var(--color-line);
   }
 
-  .tab[aria-selected="true"] {
+  .tab[aria-selected="true"],
+  .tab[aria-pressed="true"] {
     background: var(--color-ink);
     color: var(--color-card);
   }
@@ -477,7 +490,8 @@
   }
 }
 
-svg .animate-grow {
+svg .animate-grow,
+svg .animate-halo {
   transform-origin: 0 0;
 }
 

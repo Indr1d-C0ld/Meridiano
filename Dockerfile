@@ -5,6 +5,9 @@ FROM node:22-bookworm-slim AS build
 WORKDIR /app
 ARG BASE_PATH=/
 ENV BASE_PATH=$BASE_PATH
+# indirizzo pubblico, per le anteprime dei link: --build-arg SITE_URL=https://esempio.org
+ARG SITE_URL=
+ENV SITE_URL=$SITE_URL
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY . .

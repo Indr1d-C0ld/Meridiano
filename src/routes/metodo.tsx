@@ -6,10 +6,19 @@ import { AXES, AXIS_COLOR, META, QUESTIONS, signed } from "@/lib/compass/bank";
 import { copy } from "@/lib/compass/i18n";
 import { useLang } from "@/lib/compass/lang";
 import { TOPICS, type Topic } from "@/lib/compass/questions";
-import { REPO_URL } from "@/lib/site";
+import { REPO_URL, pageMeta } from "@/lib/site";
 
 export const Route = createFileRoute("/metodo")({
-  head: () => ({ meta: [{ title: "Meridiano · Metodo" }] }),
+  head: ({ match }) => {
+    const t = copy(match.context.lang);
+    return {
+      meta: pageMeta({
+        title: `Meridiano · ${t.navMethod}`,
+        description: t.methodLead,
+        path: "metodo",
+      }),
+    };
+  },
   component: MethodPage,
 });
 
@@ -45,7 +54,7 @@ function MethodPage() {
 
       <div className="mt-12 grid gap-x-12 gap-y-10 lg:grid-cols-2">
         {t.methodBlocks.map(([title, body], i) => (
-          <section key={title}>
+          <section key={title} id={`m-${i + 1}`} className="scroll-mt-28">
             <p className="font-display text-4xl leading-none text-accent-2">{roman(i + 1)}</p>
             <h2 className="mt-2 font-display text-[1.9rem]">{title}</h2>
             <p className="mt-2 text-[1.1rem] leading-relaxed">{body}</p>
@@ -91,7 +100,12 @@ function MethodPage() {
         ))}
       </div>
 
-      <div className="panel mt-5 overflow-x-auto !p-0">
+      <div
+        className="panel mt-5 overflow-x-auto !p-0"
+        role="region"
+        aria-label={t.weightsTable}
+        tabIndex={0}
+      >
         <table className="w-full min-w-[44rem] text-left">
           <thead className="sc text-muted">
             <tr className="border-b border-line">

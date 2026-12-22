@@ -1,6 +1,45 @@
 import type { Lang } from "@/lib/compass/bank";
 
 const it = {
+  metaDescription:
+    "Osservatorio di orientamento politico: sessanta affermazioni, quattro assi, ventiquattro famiglie politiche in un atlante. Anonimo, libero, IT / EN.",
+  metaImageAlt: "Meridiano: un globo antico su una rosa dei venti",
+  skipToContent: "Vai al contenuto",
+  backHome: "Torna all'inizio",
+  notFoundTitle: "Qui la carta finisce",
+  notFoundText:
+    "Questa pagina non è segnata su nessuna tavola. Forse il link è incompleto o vecchio.",
+  errorKicker: "Fuori rotta",
+  errorTitle: "Qualcosa non ha funzionato",
+  errorText: "La pagina non si è caricata. Riprova: le risposte già date restano in questa scheda.",
+  errorRetry: "Ricarica la pagina",
+  privacyNote:
+    "Con «Vedi il verdetto» le risposte vengono salvate sul server, senza nome. Potrai cancellarle dalla pagina del verdetto.",
+  privacyMore: "Come trattiamo i dati",
+  lastTitle: "Il tuo ultimo verdetto",
+  lastOpen: "Riapri il verdetto",
+  navLast: "Il tuo verdetto",
+  eraseTitle: "I tuoi dati",
+  eraseHelp:
+    "Sul server ci sono le risposte, il risultato, il giudizio e il commento, senza nome. Cancellandoli smette di funzionare anche il link di condivisione. Non si può annullare.",
+  eraseOne: "Cancella questo verdetto",
+  eraseAll: "Cancella tutti i miei verdetti",
+  eraseSureOne: "Cancellare questo verdetto per sempre?",
+  eraseSureAll: "Cancellare per sempre tutti i verdetti di questo browser?",
+  eraseYes: "Sì, cancella",
+  eraseNo: "Annulla",
+  erasedTitle: "Cancellato",
+  erasedText:
+    "Il server non ha più questi dati. Le copie di sicurezza spariscono con la loro scadenza.",
+  ratingPending: "Giudizio registrato. Il commento comparirà dopo l'approvazione.",
+  errSlow: "Troppe richieste in poco tempo. Riprova più tardi.",
+  errLocked: "Troppi tentativi sbagliati. Riprova tra un quarto d'ora.",
+  funnelTitle: "Dove si fermano, ultimi 30 giorni",
+  funnelHelp:
+    "Quante volte il questionario è arrivato a ogni punto. Sono totali del giorno, senza identificativi.",
+  funnelStart: "Prima risposta",
+  funnelEnd: "Verdetto",
+  funnelEmpty: "Nessuno ha ancora iniziato il questionario.",
   navAtlas: "Atlante",
   source: "Codice sorgente",
   license: "Software libero, GPL-3.0",
@@ -83,7 +122,7 @@ const it = {
     ],
     [
       "Confidenza, intensità, coerenza",
-      "L'intensità misura quanto sono nette le risposte. La coerenza misura, per ogni asse, quanto le affermazioni che lo riguardano tirano nella stessa direzione. La confidenza le combina, insieme alla quota di «incerto» e alla lunghezza del percorso. Sotto certe soglie il verdetto viene marcato come lettura cauta.",
+      "L'intensità misura quanto sono nette le risposte. La coerenza misura quanto spesso, su ogni asse, due risposte tirano nella stessa direzione, tolto quello che succederebbe per caso: 0 è come rispondere a caso (o segnare sempre la stessa casella), 100 è andare sempre nello stesso verso. La confidenza le combina, insieme alla quota di «incerto» e alla lunghezza del percorso. Sotto certe soglie il verdetto viene marcato come lettura cauta.",
     ],
     [
       "Tensioni, temi, minoranze",
@@ -91,7 +130,7 @@ const it = {
     ],
     [
       "Riservatezza",
-      "Niente account, niente nome, niente email. Il browser conserva un identificativo casuale per mostrarti i tuoi verdetti e limitare gli invii ripetuti. Il link di condivisione mostra solo assi, famiglia e bussola, mai le singole risposte. Il codice è libero: chiunque può verificarlo.",
+      "Niente account, niente nome, niente email. Le risposte sono salvate sul server insieme a un identificativo casuale creato dal tuo browser: serve a mostrarti i tuoi verdetti e a limitare gli invii ripetuti. Dalla pagina del verdetto puoi cancellarne uno o tutti; le copie di sicurezza già fatte spariscono con la loro scadenza. Le visite si contano con un codice diverso, che cambia ogni giorno e non si può collegare alle risposte; di chi inizia il questionario si contano solo i totali del giorno. L'indirizzo di rete serve in memoria a frenare gli abusi e non viene salvato dall'applicazione. Il link di condivisione mostra solo assi, famiglia e bussola, mai le singole risposte. Il codice è libero: chiunque può verificarlo.",
     ],
     [
       "Limiti",
@@ -138,7 +177,7 @@ const it = {
   weightNote:
     "Il numero è lo spostamento se sei «molto d'accordo». Il disaccordo pieno inverte il segno. Economia negativa = sinistra redistributiva; autorità negativa = più libertà; cultura negativa = più cambiamento; sovranità negativa = più cooperazione internazionale.",
   disclaimer:
-    "Strumento di orientamento, non una diagnosi e non un giudizio morale. Le risposte restano anonime: niente nome, niente email.",
+    "Strumento di orientamento, non una diagnosi e non un giudizio morale. Niente nome, niente email, e i tuoi verdetti li puoi cancellare.",
   quizClosed: "Il questionario è sospeso.",
   questionOf: "Domanda",
   of: "di",
@@ -232,13 +271,13 @@ const it = {
   hidden: "Nascosto",
   none: "Nessuno",
   settingsLead:
-    "Le regolazioni valgono per tutti. Servono almeno otto domande attive. Non c'è uno svuota-archivio: i risultati anonimi restano.",
+    "Le regolazioni valgono per tutti. Servono almeno otto domande attive. Non c'è uno svuota-archivio: ogni visitatore può cancellare i propri verdetti.",
   quizOpen: "Questionario aperto",
   commentsOn: "Commenti ammessi",
   premoderate: "I commenti richiedono approvazione",
   statsPublic: "Statistiche pubbliche",
   showFigures: "Mostra i personaggi di riferimento",
-  defaultLang: "Lingua predefinita per i nuovi visitatori",
+  defaultLang: "Lingua per chi non ha né italiano né inglese nel browser",
   welcomeIt: "Testo di benvenuto, italiano",
   welcomeEn: "Welcome text, English",
   questionsOn: "Domande attive",
@@ -297,7 +336,7 @@ const it = {
   shareNative: "Condividi",
   historyTitle: "I tuoi verdetti su questo browser",
   historyHelp:
-    "Come ti sei mosso tra un questionario e l'altro. Restano solo su questo dispositivo.",
+    "Come ti sei mosso tra un questionario e l'altro. Sono salvati sul server senza nome, li apre solo questo browser e puoi cancellarli qui sotto.",
   current: "questo",
   sharedKicker: "Ritratto condiviso",
   sharedCta: "Fai anche tu il questionario",
@@ -314,6 +353,43 @@ const it = {
 };
 
 const en: typeof it = {
+  metaDescription:
+    "An observatory of political orientation: sixty statements, four axes, twenty-four political families in an atlas. Anonymous, free, IT / EN.",
+  metaImageAlt: "Meridiano: an antique globe on a compass rose",
+  skipToContent: "Skip to content",
+  backHome: "Back to the start",
+  notFoundTitle: "The chart ends here",
+  notFoundText: "This page is not marked on any plate. The link may be incomplete or out of date.",
+  errorKicker: "Off course",
+  errorTitle: "Something went wrong",
+  errorText: "The page did not load. Try again: the answers you gave are still in this tab.",
+  errorRetry: "Reload the page",
+  privacyNote:
+    "“See the verdict” saves your answers on the server, without a name. You can erase them from the verdict page.",
+  privacyMore: "How we handle data",
+  lastTitle: "Your latest verdict",
+  lastOpen: "Reopen the verdict",
+  navLast: "Your verdict",
+  eraseTitle: "Your data",
+  eraseHelp:
+    "The server holds your answers, result, rating and comment, without a name. Erasing them also stops the share link from working. It cannot be undone.",
+  eraseOne: "Erase this verdict",
+  eraseAll: "Erase all my verdicts",
+  eraseSureOne: "Erase this verdict for good?",
+  eraseSureAll: "Erase every verdict of this browser for good?",
+  eraseYes: "Yes, erase",
+  eraseNo: "Cancel",
+  erasedTitle: "Erased",
+  erasedText: "The server no longer holds this data. Backups disappear when they expire.",
+  ratingPending: "Judgment saved. The comment will appear once approved.",
+  errSlow: "Too many requests in a short time. Try again later.",
+  errLocked: "Too many wrong attempts. Try again in a quarter of an hour.",
+  funnelTitle: "Where people stop, last 30 days",
+  funnelHelp:
+    "How many times the questionnaire reached each point. Daily totals, with no identifiers.",
+  funnelStart: "First answer",
+  funnelEnd: "Verdict",
+  funnelEmpty: "Nobody has started the questionnaire yet.",
   navAtlas: "Atlas",
   source: "Source code",
   license: "Free software, GPL-3.0",
@@ -396,7 +472,7 @@ const en: typeof it = {
     ],
     [
       "Confidence, intensity, coherence",
-      "Intensity measures how firm the answers are. Coherence measures, for each axis, how consistently the statements about it pull the same way. Confidence combines them with the share of “unsure” and the length of the route. Below certain thresholds the verdict is flagged as a cautious reading.",
+      "Intensity measures how firm the answers are. Coherence measures how often, on each axis, two answers pull the same way, minus what chance alone would give: 0 is like answering at random (or ticking the same box throughout), 100 is always pointing the same way. Confidence combines them with the share of “unsure” and the length of the route. Below certain thresholds the verdict is flagged as a cautious reading.",
     ],
     [
       "Tensions, topics, minorities",
@@ -404,7 +480,7 @@ const en: typeof it = {
     ],
     [
       "Privacy",
-      "No account, no name, no email. The browser keeps a random identifier to show you your verdicts and to limit repeated submissions. The share link shows only axes, family and compass, never single answers. The code is free software: anyone can check it.",
+      "No account, no name, no email. Answers are stored on the server with a random identifier created by your browser: it serves to show you your verdicts and to limit repeated submissions. From the verdict page you can erase one or all of them; backups already made disappear when they expire. Visits are counted with a different code, which changes every day and cannot be matched to the answers; of those who start the questionnaire only daily totals are kept. The network address is used in memory to curb abuse and is not saved by the application. The share link shows only axes, family and compass, never single answers. The code is free software: anyone can check it.",
     ],
     [
       "Limits",
@@ -449,7 +525,7 @@ const en: typeof it = {
   weightNote:
     "The number is the shift if you strongly agree. Strong disagreement flips the sign. Negative economy = redistributive left; negative authority = more liberty; negative culture = more change; negative sovereignty = more international cooperation.",
   disclaimer:
-    "An orientation instrument, not a diagnosis and not a moral judgment. Answers stay anonymous: no name, no email.",
+    "An orientation instrument, not a diagnosis and not a moral judgment. No name, no email, and you can erase your verdicts.",
   quizClosed: "The questionnaire is paused.",
   questionOf: "Question",
   of: "of",
@@ -542,13 +618,13 @@ const en: typeof it = {
   hidden: "Hidden",
   none: "None",
   settingsLead:
-    "Controls apply to everyone. At least eight questions must stay on. There is no wipe-the-archive button: anonymous results stay.",
+    "Controls apply to everyone. At least eight questions must stay on. There is no wipe-the-archive button: each visitor can erase their own verdicts.",
   quizOpen: "Questionnaire open",
   commentsOn: "Comments allowed",
   premoderate: "Comments need approval",
   statsPublic: "Public statistics",
   showFigures: "Show reference figures",
-  defaultLang: "Default language for new visitors",
+  defaultLang: "Language for browsers set to neither Italian nor English",
   welcomeIt: "Welcome text, Italian",
   welcomeEn: "Welcome text, English",
   questionsOn: "Active questions",
@@ -605,7 +681,8 @@ const en: typeof it = {
   copied: "Link copied",
   shareNative: "Share",
   historyTitle: "Your verdicts on this browser",
-  historyHelp: "How you moved from one questionnaire to the next. They stay on this device only.",
+  historyHelp:
+    "How you moved from one questionnaire to the next. They are stored on the server without a name, only this browser can open them, and you can erase them below.",
   current: "this one",
   sharedKicker: "Shared portrait",
   sharedCta: "Take the questionnaire yourself",
@@ -631,6 +708,8 @@ export function errText(code: string, lang: Lang) {
   const t = copy(lang);
   if (code === "closed") return t.errClosed;
   if (code === "rate") return t.errRate;
+  if (code === "slow") return t.errSlow;
+  if (code === "locked") return t.errLocked;
   if (code === "personal") return t.errPersonal;
   if (code === "own" || code === "notfound") return t.errOwn;
   if (code === "min-questions") return t.minQuestions;

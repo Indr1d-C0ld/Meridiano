@@ -17,9 +17,19 @@ import {
 } from "@/lib/compass/bank";
 import { copy } from "@/lib/compass/i18n";
 import { useLang } from "@/lib/compass/lang";
+import { pageMeta } from "@/lib/site";
 
 export const Route = createFileRoute("/atlante")({
-  head: () => ({ meta: [{ title: "Meridiano · Atlante" }] }),
+  head: ({ match }) => {
+    const t = copy(match.context.lang);
+    return {
+      meta: pageMeta({
+        title: `Meridiano · ${t.navAtlas}`,
+        description: t.homeAtlasText,
+        path: "atlante",
+      }),
+    };
+  },
   component: AtlasPage,
 });
 

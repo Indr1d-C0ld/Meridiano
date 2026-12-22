@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Check, Copy, Share2, Star } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { AxisBars, Meters } from "@/components/axis-bars";
@@ -23,9 +23,10 @@ import {
   type Profile,
   type Scores,
 } from "@/lib/compass/bank";
-import { getAssessment, submitFeedback } from "@/lib/compass/fns";
+import { eraseData, getAssessment, submitFeedback } from "@/lib/compass/fns";
 import { copy, errText } from "@/lib/compass/i18n";
 import { useLang, visitorKey } from "@/lib/compass/lang";
+import { forgetLast, readLast, rememberLast } from "@/lib/compass/last";
 import {
   narrative,
   percentiles,
@@ -34,11 +35,18 @@ import {
   topicMap,
   type Percentiles,
 } from "@/lib/compass/reading";
-import { absoluteUrl } from "@/lib/site";
+import { absoluteUrl, pageMeta } from "@/lib/site";
 
 export const Route = createFileRoute("/result")({
   validateSearch: (search: Record<string, unknown>) => ({
     id: typeof search.id === "number" ? search.id : Number(search.id) || 0,
+  }),
+  head: ({ match }) => ({
+    meta: pageMeta({
+      title: `Meridiano · ${copy(match.context.lang).resultKicker}`,
+      path: "result",
+      hidden: true,
+    }),
   }),
   component: ResultPage,
 });
@@ -47,33 +55,43 @@ type Pack = Extract<Awaited<ReturnType<typeof getAssessment>>, { ok: true }>;
 
 function ResultPage() {
   const { id } = Route.useSearch();
+  const navigate = useNavigate();
   const { lang } = useLang();
   const t = copy(lang);
-  const [state, setState] = useState<"loading" | "ready" | "empty" | "error">("loading");
+  const [state, setState] = useState<"loading" | "ready" | "empty" | "error" | "erased">("loading");
   const [error, setError] = useState("");
   const [pack, setPack] = useState<Pack | null>(null);
 
   useEffect(() => {
     if (!id) {
-      setState("empty");
+      const last = readLast();
+      if (last) void navigate({ to: "/result", search: { id: last.id }, replace: true });
+      else setState("empty");
       return;
     }
     let live = true;
     setState("loading");
-    void getAssessment({ data: { id, visitorKey: visitorKey() } }).then((res) => {
+    const load = getAssessment({ data: { id, visitorKey: visitorKey() } }).catch(() => ({
+      ok: false as const,
+      error: "network",
+    }));
+    void load.then((res) => {
       if (!live) return;
       if (!res.ok) {
+        if (res.error === "own") forgetLast(id);
         setError(errText(res.error, lang));
         setState("error");
         return;
       }
+      const { profileId, createdAt } = res.assessment;
+      rememberLast({ id, profileId, at: createdAt });
       setPack(res);
       setState("ready");
     });
     return () => {
       live = false;
     };
-  }, [id, lang]);
+  }, [id, lang, navigate]);
 
   if (state === "loading") {
     return (
@@ -83,10 +101,17 @@ function ResultPage() {
     );
   }
   if (state !== "ready" || !pack) {
+    const erased = state === "erased";
     return (
       <Shell>
-        <h1 className="font-display text-5xl">{t.emptyResult}</h1>
-        {error ? <p className="mt-4 text-muted">{error}</p> : null}
+        <h1 className="font-display text-5xl">
+          {erased ? t.erasedTitle : error ? error : t.emptyResult}
+        </h1>
+        {erased ? (
+          <p className="mt-4 max-w-xl text-muted" role="status">
+            {t.erasedText}
+          </p>
+        ) : null}
         <Link to="/quiz" className="btn btn-primary mt-8">
           {t.start}
         </Link>
@@ -94,7 +119,7 @@ function ResultPage() {
     );
   }
 
-  return <Verdict pack={pack} setPack={setPack} lang={lang} />;
+  return <Verdict pack={pack} setPack={setPack} onErased={() => setState("erased")} lang={lang} />;
 }
 
 function meanOf(points: Scores[]): Scores | null {
@@ -109,7 +134,17 @@ function meanOf(points: Scores[]): Scores | null {
   };
 }
 
-function Verdict({ pack, setPack, lang }: { pack: Pack; setPack: (p: Pack) => void; lang: Lang }) {
+function Verdict({
+  pack,
+  setPack,
+  onErased,
+  lang,
+}: {
+  pack: Pack;
+  setPack: (p: Pack) => void;
+  onErased: () => void;
+  lang: Lang;
+}) {
   const t = copy(lang);
   const row = pack.assessment;
   const ranked = useMemo(() => rankProfiles(row), [row]);
@@ -269,6 +304,8 @@ function Verdict({ pack, setPack, lang }: { pack: Pack; setPack: (p: Pack) => vo
         <SharePanel token={row.shareToken} profileName={profile.name[lang]} lang={lang} />
         <RatingPanel pack={pack} setPack={setPack} lang={lang} />
       </section>
+
+      <ErasePanel id={row.id} many={pack.history.length > 1} onErased={onErased} lang={lang} />
 
       <div className="mt-10 flex flex-col gap-3 sm:flex-row">
         <Link to="/quiz" search={{ mode: "completo" }} className="btn btn-ghost">
@@ -622,7 +659,7 @@ function History({ pack, lang }: { pack: Pack; lang: Lang }) {
     <section className="panel mt-6">
       <h2 className="font-display text-3xl">{t.historyTitle}</h2>
       <p className="mt-1 text-base text-muted">{t.historyHelp}</p>
-      <div className="mt-5 overflow-x-auto">
+      <div className="mt-5 overflow-x-auto" role="region" aria-label={t.historyTitle} tabIndex={0}>
         <table className="w-full min-w-[34rem] text-left">
           <thead className="sc text-muted">
             <tr>
@@ -687,7 +724,7 @@ function SharePanel({
     setCanShare(typeof navigator.share === "function");
   }, [token]);
   return (
-    <div className="panel">
+    <div className="panel min-w-0">
       <h2 className="font-display text-3xl">{t.shareTitle}</h2>
       <p className="mt-1 text-base text-muted">{t.shareHelp}</p>
       <div className="mt-4 flex items-center gap-2 border border-line bg-paper/70 px-3 py-2">
@@ -726,6 +763,100 @@ function SharePanel({
   );
 }
 
+/** Erase one verdict or all of them, with a second step to confirm. */
+function ErasePanel({
+  id,
+  many,
+  onErased,
+  lang,
+}: {
+  id: number;
+  many: boolean;
+  onErased: () => void;
+  lang: Lang;
+}) {
+  const t = copy(lang);
+  const [ask, setAsk] = useState<"one" | "all" | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  const erase = async () => {
+    setBusy(true);
+    setError("");
+    const all = ask === "all";
+    const res = await eraseData({
+      data: all ? { visitorKey: visitorKey() } : { visitorKey: visitorKey(), id },
+    }).catch(() => ({ ok: false as const, error: "network" }));
+    setBusy(false);
+    if (!res.ok) {
+      setError(errText(res.error, lang));
+      return;
+    }
+    if (all) {
+      forgetLast();
+      localStorage.removeItem("meridiano-visitor");
+    } else {
+      forgetLast(id);
+    }
+    window.scrollTo({ top: 0 });
+    onErased();
+  };
+
+  return (
+    <section className="panel no-print mt-6">
+      <h2 className="font-display text-3xl">{t.eraseTitle}</h2>
+      <p className="mt-1 max-w-3xl text-base text-muted">
+        {t.eraseHelp}{" "}
+        <Link to="/metodo" hash="m-6" className="link">
+          {t.privacyMore}
+        </Link>
+      </p>
+      {ask ? (
+        <div className="mt-4" role="alertdialog" aria-labelledby="erase-ask">
+          <p id="erase-ask" className="text-[1.15rem]">
+            {ask === "all" ? t.eraseSureAll : t.eraseSureOne}
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button
+              type="button"
+              className="btn btn-ghost"
+              autoFocus
+              disabled={busy}
+              onClick={() => setAsk(null)}
+            >
+              {t.eraseNo}
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={busy}
+              onClick={() => void erase()}
+            >
+              {t.eraseYes}
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="mt-4 flex flex-wrap gap-2">
+          <button type="button" className="btn btn-ghost" onClick={() => setAsk("one")}>
+            {t.eraseOne}
+          </button>
+          {many ? (
+            <button type="button" className="btn btn-ghost" onClick={() => setAsk("all")}>
+              {t.eraseAll}
+            </button>
+          ) : null}
+        </div>
+      )}
+      {error ? (
+        <p className="mt-3 text-accent-2" role="alert">
+          {error}
+        </p>
+      ) : null}
+    </section>
+  );
+}
+
 function RatingPanel({
   pack,
   setPack,
@@ -748,18 +879,18 @@ function RatingPanel({
     setNote("");
     const res = await submitFeedback({
       data: { id: row.id, visitorKey: visitorKey(), rating, comment },
-    });
+    }).catch(() => ({ ok: false as const, error: "network" }));
     setBusy(false);
     if (!res.ok) {
       setNote(res.error === "rated" ? t.alreadyRated : errText(res.error, lang));
       return;
     }
-    setNote(t.ratingSaved);
+    setNote(res.status === "pending" ? t.ratingPending : t.ratingSaved);
     setPack({ ...pack, assessment: { ...row, rating, comment: comment.trim() || null } });
   };
 
   return (
-    <div className="panel">
+    <div className="panel min-w-0">
       <h2 className="font-display text-3xl">{t.rateTitle}</h2>
       <p className="mt-1 text-base text-muted">{t.rateHelp}</p>
       <div className="mt-4 flex gap-1" role="radiogroup" aria-label={t.rateTitle}>
@@ -767,8 +898,9 @@ function RatingPanel({
           <button
             key={value}
             type="button"
-            aria-label={String(value)}
-            aria-pressed={rating === value}
+            role="radio"
+            aria-label={`${value}/5`}
+            aria-checked={rating === value}
             disabled={locked}
             onClick={() => setRating(value)}
             className="inline-flex size-11 items-center justify-center transition-transform hover:scale-110"
@@ -811,9 +943,15 @@ function RatingPanel({
           {t.sendRating}
         </button>
       ) : (
-        <p className="mt-4 text-base text-muted">{note || t.alreadyRated}</p>
+        <p className="mt-4 text-base text-muted" role="status">
+          {note || t.alreadyRated}
+        </p>
       )}
-      {note && !locked ? <p className="mt-3 text-base">{note}</p> : null}
+      {note && !locked ? (
+        <p className="mt-3 text-base" role="alert">
+          {note}
+        </p>
+      ) : null}
     </div>
   );
 }

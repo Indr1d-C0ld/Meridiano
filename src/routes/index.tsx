@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { AXIS_COLOR, POLES, PROFILES, profileById, type Axis } from "@/lib/compass/bank";
 import { getHomeData } from "@/lib/compass/fns";
 import { copy } from "@/lib/compass/i18n";
+import { readLast, type LastVerdict } from "@/lib/compass/last";
 import { useLang } from "@/lib/compass/lang";
 import { CompassPlane } from "@/components/compass-plane";
 import { MeridianGlobe } from "@/components/meridian-globe";
@@ -25,15 +26,11 @@ type Draft = { mode: "rapido" | "completo"; n: number } | null;
 
 function Home() {
   const data = Route.useLoaderData();
-  const { lang, setLang, ready } = useLang();
+  const { lang } = useLang();
   const t = copy(lang);
   const [draft, setDraft] = useState<Draft>(null);
-
-  useEffect(() => {
-    if (!ready) return;
-    if (localStorage.getItem("meridiano-lang")) return;
-    setLang(data.settings.defaultLang);
-  }, [ready, data.settings.defaultLang, setLang]);
+  const [last, setLast] = useState<LastVerdict | null>(null);
+  useEffect(() => setLast(readLast()), []);
 
   useEffect(() => {
     try {
@@ -91,6 +88,17 @@ function Home() {
             />
           </div>
           <p className="mt-4 text-base text-muted">{t.heroMeta}</p>
+          {last ? (
+            <p className="mt-5 flex flex-wrap items-baseline gap-x-3 border-l-2 border-accent-2 pl-4">
+              <span className="kicker">{t.lastTitle}</span>
+              <span className="font-display text-xl">
+                {profileById(last.profileId)?.name[lang] ?? ""}
+              </span>
+              <Link to="/result" search={{ id: last.id }} className="link">
+                {t.lastOpen}
+              </Link>
+            </p>
+          ) : null}
         </div>
         <div className="relative mx-auto aspect-square w-full max-w-sm animate-fade lg:max-w-md">
           <MeridianGlobe className="h-full w-full drop-shadow-[0_30px_40px_rgb(60_40_10/0.18)]" />
