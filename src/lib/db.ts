@@ -1,4 +1,5 @@
 import { pendingMigrations } from "../../scripts/migration-plan.mjs";
+import { closeOnStop } from "./shutdown";
 
 /** Which database backend is active. */
 export type DbSource = "postgres" | "pglite";
@@ -155,6 +156,13 @@ async function createPgliteSql(): Promise<Sql> {
     await pg.exec(
       "create table if not exists _migrations (name text primary key, applied_at timestamptz not null default now())",
     );
+    // Only in the built server: in development Vite handles the signals.
+    if (import.meta.env.PROD) {
+      closeOnStop(async () => {
+        await currentDump; // never cut a copy in half
+        await pg.close();
+      });
+    }
     return pg;
   })().catch((err) => {
     globalRef.__pgliteInstance__ = undefined;
@@ -195,6 +203,9 @@ async function createPgliteSql(): Promise<Sql> {
   });
 }
 
+/** The copy being written, if any. */
+let currentDump: Promise<void> = Promise.resolve();
+
 /**
  * Consistent copies of an on-disk PGlite: with PGLITE_BACKUP_DIR set, the
  * running server writes `meridiano-YYYY-MM-DD.tar.gz` (PGlite's own dump of
@@ -232,8 +243,13 @@ function scheduleDumps(pg: import("@electric-sql/pglite").PGlite) {
       console.error("[db] dump failed:", err);
     }
   };
-  void dump();
-  g.__pgliteDumpTimer__ = setInterval(() => void dump(), 24 * 3600 * 1000);
+  currentDump = dump();
+  g.__pgliteDumpTimer__ = setInterval(
+    () => {
+      currentDump = dump();
+    },
+    24 * 3600 * 1000,
+  );
   g.__pgliteDumpTimer__.unref?.();
 }
 

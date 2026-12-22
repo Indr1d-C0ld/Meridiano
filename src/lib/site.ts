@@ -1,7 +1,7 @@
 /** Public repository (GPL-3.0). */
 export const REPO_URL = "https://github.com/Indr1d-C0ld/Meridiano";
 
-export const VERSION = "3.1.0";
+export const VERSION = "3.1.1";
 
 /** A file in public/, resolved against the base path ("/" or "/meridiano/"). */
 export function asset(path: string) {

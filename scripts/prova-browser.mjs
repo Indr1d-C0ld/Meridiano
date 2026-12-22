@@ -3,21 +3,25 @@
 // It starts .output on a free port with an in-memory database (nothing of yours
 // is touched), runs the scenarios in parallel and exits 1 if any check fails.
 import { spawn } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { createServer } from "node:net";
 import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { chromium } from "playwright";
 
 const BASE_PATH = `/${(process.env.BASE_PATH ?? "").replace(/^\/+|\/+$/g, "")}/`.replace("//", "/");
 const CODE = "prova-del-browser";
 const axe = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 
-const port = await new Promise((resolve) => {
-  const s = createServer().listen(0, "127.0.0.1", () => {
-    const { port } = s.address();
-    s.close(() => resolve(port));
+const freePort = () =>
+  new Promise((resolve) => {
+    const s = createServer().listen(0, "127.0.0.1", () => {
+      const { port } = s.address();
+      s.close(() => resolve(port));
+    });
   });
-});
+const port = await freePort();
 const env = { ...process.env, PORT: String(port), HOST: "127.0.0.1", ADMIN_CODE: CODE };
 delete env.DATABASE_URL;
 delete env.PGLITE_DATA_DIR;
@@ -25,17 +29,33 @@ delete env.PGLITE_BACKUP_DIR;
 const server = spawn(process.execPath, [".output/server/index.mjs"], { env, stdio: "inherit" });
 const ORIGIN = `http://127.0.0.1:${port}`;
 const B = ORIGIN + BASE_PATH;
-for (let i = 0; ; i += 1) {
-  if (
-    await fetch(B).then(
-      (r) => r.ok,
-      () => false,
+async function ready(url) {
+  for (let i = 0; i < 80; i += 1) {
+    if (
+      await fetch(url).then(
+        (r) => r.ok,
+        () => false,
+      )
     )
-  )
-    break;
-  if (i > 60) throw new Error("il server non risponde");
-  await new Promise((r) => setTimeout(r, 250));
+      return;
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  throw new Error("il server non risponde");
 }
+/** Ask a server to stop, as systemd does: exit code and seconds taken. */
+async function stop(child) {
+  const t = Date.now();
+  const code = await new Promise((resolve) => {
+    const late = setTimeout(() => child.kill("SIGKILL"), 19_000);
+    child.once("exit", (c) => {
+      clearTimeout(late);
+      resolve(c);
+    });
+    child.kill("SIGTERM");
+  });
+  return { code, seconds: (Date.now() - t) / 1000 };
+}
+await ready(B);
 
 let failed = 0;
 let passed = 0;
@@ -251,6 +271,39 @@ async function adminScenario() {
   await ctx.close();
 }
 
+/** A database on disk, stopped while it writes its first copy, then started again. */
+async function shutdownScenario() {
+  const dir = mkdtempSync(join(tmpdir(), "meridiano-prova-"));
+  try {
+    for (const giro of ["primo avvio", "riavvio"]) {
+      const p = await freePort();
+      const child = spawn(process.execPath, [".output/server/index.mjs"], {
+        env: {
+          ...env,
+          PORT: String(p),
+          PGLITE_DATA_DIR: join(dir, "data"),
+          PGLITE_BACKUP_DIR: join(dir, "copie"),
+        },
+        stdio: "inherit",
+      });
+      try {
+        await ready(`http://127.0.0.1:${p}${BASE_PATH}stats`);
+      } finally {
+        const { code, seconds } = await stop(child);
+        check(`chiusura pulita, ${giro}`, code === 0 && seconds < 15, `${code}, ${seconds} s`);
+      }
+      const copie = readdirSync(join(dir, "copie"));
+      check(
+        `copia intera, ${giro}`,
+        copie.length === 1 && copie[0].endsWith(".tar.gz") && !copie[0].startsWith("."),
+        copie.join(),
+      );
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
 async function run(name, fn) {
   try {
     await fn();
@@ -259,11 +312,15 @@ async function run(name, fn) {
   }
 }
 try {
-  await Promise.all(Object.entries(scenarios).map(([name, fn]) => run(name, fn)));
+  await Promise.all([
+    ...Object.entries(scenarios).map(([name, fn]) => run(name, fn)),
+    run("chiusura", shutdownScenario),
+  ]);
   await run("amministrazione", adminScenario);
 } finally {
   await browser.close();
-  server.kill();
+  const { code, seconds } = await stop(server);
+  check("il server si chiude da solo", code === 0 && seconds < 8, `codice ${code}, ${seconds} s`);
 }
 console.log(`${passed} controlli riusciti, ${failed} falliti`);
 process.exit(failed ? 1 : 0);

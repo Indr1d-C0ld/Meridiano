@@ -8,7 +8,7 @@
 *An observatory of political orientation, drawn like an old chart.*
 
 [![Licenza: GPL-3.0](https://img.shields.io/badge/licenza-GPL--3.0-a23b22)](LICENSE)
-![Versione 3.1.0](https://img.shields.io/badge/versione-3.1.0-2c4a62)
+![Versione 3.1.1](https://img.shields.io/badge/versione-3.1.1-2c4a62)
 [![Prove](https://github.com/Indr1d-C0ld/Meridiano/actions/workflows/prove.yml/badge.svg)](https://github.com/Indr1d-C0ld/Meridiano/actions/workflows/prove.yml)
 ![TanStack Start · React 19](https://img.shields.io/badge/TanStack_Start-React_19-2a1f14)
 ![Postgres o PGlite](https://img.shields.io/badge/DB-Postgres_%7C_PGlite-4c6a32)
@@ -183,7 +183,7 @@ CHROME=/usr/bin/chromium npm run screenshots                                    
 ### Prove
 
 - `npm test` (Vitest): punteggio e lettura cauta, limiti per indirizzo, scelta della lingua, cancellazione, imbuto e aggiornamento di un archivio 3.0.
-- `npm run test:browser` (Playwright e axe-core): avvia la build su una porta libera con un database in memoria e percorre pagine, questionario, verdetto, cancellazione, lingua, 404 e amministrazione, su desktop e su telefono. Per una sottocartella si passa lo stesso `BASE_PATH` della build.
+- `npm run test:browser` (Playwright e axe-core): avvia la build su una porta libera con un database in memoria e percorre pagine, questionario, verdetto, cancellazione, lingua, 404 e amministrazione, su desktop e su telefono; poi ferma e riavvia un server con il database su disco. Per una sottocartella si passa lo stesso `BASE_PATH` della build.
 - GitHub Actions ripete tutto a ogni push su `main` e a ogni pull request.
 
 ## Pubblicazione
@@ -216,7 +216,7 @@ Per una sottocartella: `docker build --build-arg BASE_PATH=/meridiano/ -t meridi
 ## Copie di sicurezza
 
 - **Postgres**: `pg_dump -Fc meridiano > meridiano-$(date +%F).dump`
-- **PGlite**: con `PGLITE_BACKUP_DIR` impostato il server stesso scrive ogni 24 ore `meridiano-AAAA-MM-GG.tar.gz`, un dump coerente della cartella dati preso dall'interno del processo (niente da fermare), e tiene gli ultimi `PGLITE_BACKUP_KEEP`. Per ripristinare, a servizio fermo:
+- **PGlite**: con `PGLITE_BACKUP_DIR` impostato il server stesso scrive ogni 24 ore `meridiano-AAAA-MM-GG.tar.gz`, un dump coerente della cartella dati preso dall'interno del processo (niente da fermare), e tiene gli ultimi `PGLITE_BACKUP_KEEP`. Allo stop (`SIGTERM`, `SIGINT`) il server finisce le richieste e la copia in corso, chiude il database ed esce da solo. Per ripristinare, a servizio fermo:
 
   ```js
   // node ripristina.mjs meridiano-2026-12-03.tar.gz ./data-nuova
@@ -251,6 +251,7 @@ src/lib/compass/
   i18n.ts, lang.tsx      testi IT/EN e lingua scelta
 src/lib/db.ts            Postgres (pg) oppure PGlite su disco, migrazioni, copie giornaliere
 src/lib/limits.ts        limiti per indirizzo, in memoria
+src/lib/shutdown.ts      chiusura ordinata del database allo stop
 test/                    prove automatiche
 src/components/          rosa dei venti, bussola-carta, globo, ornamenti, scale, grafici
 src/routes/              /  /quiz  /result  /p/$token  /atlante  /metodo  /stats  /admin
@@ -277,7 +278,7 @@ Stack: [TanStack Start](https://tanstack.com/start) (React 19, SSR, funzioni ser
 1. **Prototipo** generato con Grok App Builder: venti domande, quattro assi, sedici famiglie, legato alla piattaforma (anteprima, PWA, Vercel).
 2. **2.0**: ripulito e reso autonomo: server Node, Postgres o PGlite su disco, migrazioni all'avvio, codice admin da ambiente, trenta affermazioni, risposte salvate, condivisione, storico, CSV.
 3. **3.0**: estetica da cartografia antica, sessanta affermazioni su sedici temi con percorso rapido, atlante di ventiquattro famiglie con critiche e altre figure, lettura del verdetto (racconto, tensioni, temi, percentili, minoranze), pagine Atlante e Metodo, statistiche sulle affermazioni che dividono, sottocartella configurabile e copie giornaliere del database.
-4. **3.1** (questa versione), affidabilità: coerenza corretta per il caso e lettura cauta che riconosce le risposte a caso; cancellazione dei propri dati e visite scollegate dalle risposte; limiti per indirizzo e commenti approvati prima; imbuto anonimo; lingua decisa dal server, pagina 404, anteprime dei link; verdetto e questionario che stanno nello schermo del telefono; accessibilità; prove automatiche.
+4. **3.1** (questa versione), affidabilità: coerenza corretta per il caso e lettura cauta che riconosce le risposte a caso; cancellazione dei propri dati e visite scollegate dalle risposte; limiti per indirizzo e commenti approvati prima; imbuto anonimo; lingua decisa dal server, pagina 404, anteprime dei link; verdetto e questionario che stanno nello schermo del telefono; accessibilità; prove automatiche. La **3.1.1** chiude il database in modo ordinato quando il servizio si ferma: prima il processo restava appeso finché systemd non lo terminava.
 
 ### Aggiornare dalla 3.0
 
